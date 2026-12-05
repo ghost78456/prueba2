@@ -9,7 +9,7 @@ Eje 5 — Uso excesivo de la IA (*"Usar la IA sin perder el criterio profesional
 - **Producto:** app web en Streamlit Cloud (`Vista Simple` y `Vista Auditoría Técnica`) con exportación Excel (`.csv`) segura, descarga de acta sellada `.json`, verificador JSON + hash SHA-256 + QR, y canal complementario `@ObraLab_bot` en Telegram (en hilos, con validación de adjuntos y límite de 5 consultas/min por chat).
 
 ## 3. Cómo probarlo en 1 minuto
-- **App web:** `[URL_DEL_REPO_NUEVO]`
+- **App web:** `https://prueba2git-dem5gsbpohpuufw76tsxum.streamlit.app/`
 - **Pasos:** (1) elige Escenario 01, 02 o certificado a 1 clic y pulsa *Analizar y priorizar con IA + RAG*; (2) edita una fecha o categoría en la tabla y observa el recálculo determinista; (3) prueba Escenario 03 (1.ª barrera OWASP LLM01) o sella el acta con *SHA-256 + QR*, descarga `Acta_sellada.json` y verifica su integridad en la pestaña 2.
 - **Bot de campo:** `@ObraLab_bot` en Telegram (canal complementario; envía texto o documentos sintéticos).
 
