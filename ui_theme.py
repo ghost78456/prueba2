@@ -367,7 +367,6 @@ def render_landing_hero() -> None:
         '</div>'
         '</div>'
         '<div class="ol-hero-center">'
-        f'<div class="ol-emblem-badge">{_LOGO_SVG_BADGE}<span>Control VDC · Ciber-DLP</span></div>'
         '<div class="obralab-title-wrap">'
         f'<div id="obralab-scroll-title" class="obralab-scroll-title" role="heading" aria-level="1" aria-label="ObraLab">{spans}</div>'
         '</div>'
