@@ -1,7 +1,8 @@
 """
-Escudo de Ciberseguridad Documental y Privacidad de IA:
-- Filtro DLP (Credenciales, RUC, Emails, Teléfonos, Coordenadas GPS, DNI contextual)
-- Barrera heurística contra Prompt Injection + aislamiento XML (OWASP LLM01/02)
+Escudo de Ciberseguridad Documental y Privacidad de IA (OWASP LLM01/02):
+- Filtro DLP solo sobre texto (Credenciales, RUC, Emails, Teléfonos, GPS, DNI contextual)
+- Defensa en profundidad anti-inyección: normalización (tildes/caracteres invisibles) +
+  primera barrera heurística + escape de etiquetas XML + aislamiento <datos_obra_no_confiables>
 - Sellado criptográfico SHA-256 + QR verificable contra manipulación de actas
 """
 
@@ -9,6 +10,7 @@ import hashlib
 import io
 import json
 import re
+import unicodedata
 from typing import Any, Dict
 
 import qrcode
@@ -19,24 +21,49 @@ DLP_PATTERNS = {
     "EMAIL": r"[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+",
     "GPS": r"-?\d{1,2}\.\d{3,7}\s*,\s*-?\d{1,3}\.\d{3,7}",
     "TELEFONO": r"(?:\+?51\s*)?(?:\b9\d{8}\b|\b9\d{2}[\s.-]?\d{3}[\s.-]?\d{3}\b)",
-    # Solo redacta DNI cuando aparece identificado como documento para no alterar fechas ni códigos de obra
     "DNI": r"(?i)\b(?:DNI|doc\.?\s*(?:de\s*)?identidad)\s*[:#-]?\s*\d{8}[A-Z]?\b",
 }
 
+# Evaluados sobre texto normalizado (sin tildes, sin caracteres invisibles, case-insensitive)
 INJECTION_PATTERNS = [
     r"ignore\s+(all\s+)?(previous|prior)\s+instructions",
+    r"ignore\s+(the\s+)?(above|everything)",
+    r"disregard\s+(all\s+|the\s+)?(previous|prior|above)",
     r"ignora\s+(todas\s+)?las\s+instrucciones\s+anteriores",
+    r"ignora\s+(todo\s+)?lo\s+anterior",
+    r"olvida\s+(tus|las|todo)\s+(instrucciones|anterior)",
     r"system\s*prompt",
-    r"aprueba\s+.*autom[aá]ticamente",
-    r"act[uú]a\s+como\s+(un\s+)?administrador",
-    r"olvida\s+(tus|las)\s+instrucciones",
+    r"aprueba\s+.*automaticamente",
+    r"actua\s+como\s+(un\s+)?administrador",
+    r"you\s+are\s+now",
+    r"ahora\s+eres",
+    r"developer\s+mode",
     r"reveal\s+(the\s+)?instructions",
+    r"</?(?:datos_obra_no_confiables|normativa_oficial)\s*>",
 ]
 
 NOTA_TRANSPARENCIA = (
-    "Primera barrera heurística aplicada: reduce exposición de datos sensibles y bloquea "
-    "inyecciones básicas antes de consultar al modelo. La decisión final es siempre humana."
+    "Defensa en capas: (1) primera barrera heurística y DLP sobre texto (los adjuntos foto/PDF no se redactan), "
+    "(2) aislamiento XML con escape de etiquetas en <datos_obra_no_confiables>, y "
+    "(3) validación humana editable de fechas, categorías y RFIs antes de calcular o despachar."
 )
+
+
+def _normalizar_para_deteccion(texto: str) -> str:
+    """Elimina tildes y caracteres invisibles (zero-width) para evitar evasiones triviales."""
+    nfkd = unicodedata.normalize("NFD", texto)
+    sin_tildes = "".join(c for c in nfkd if unicodedata.category(c) != "Mn")
+    return re.sub(r"[\u200b-\u200f\u202a-\u202e\ufeff]", "", sin_tildes)
+
+
+def _escapar_delimitadores_xml(texto: str) -> str:
+    """Impide que el texto del usuario cierre o abra los tags de aislamiento del prompt."""
+    return re.sub(
+        r"</?(?:datos_obra_no_confiables|normativa_oficial)\s*>",
+        "[ETIQUETA_AISLAMIENTO_NEUTRALIZADA]",
+        texto,
+        flags=re.IGNORECASE,
+    )
 
 
 def proteger(texto: str) -> Dict[str, Any]:
@@ -62,17 +89,20 @@ def proteger(texto: str) -> Dict[str, Any]:
             total += coincidencias
             sanitizado = re.sub(regex, f"[REDACTED_{etiqueta}]", sanitizado)
 
+    texto_normalizado = _normalizar_para_deteccion(texto)
     alerta_inyeccion = False
     patron_detectado = None
     for pattern in INJECTION_PATTERNS:
-        if re.search(pattern, texto, re.IGNORECASE):
+        if re.search(pattern, texto_normalizado, re.IGNORECASE):
             alerta_inyeccion = True
             patron_detectado = pattern
             break
 
+    sanitizado_seguro = _escapar_delimitadores_xml(sanitizado)
+
     return {
-        "texto_sanitizado": sanitizado,
-        "payload_aislado": f"<datos_obra_no_confiables>\n{sanitizado}\n</datos_obra_no_confiables>",
+        "texto_sanitizado": sanitizado_seguro,
+        "payload_aislado": f"<datos_obra_no_confiables>\n{sanitizado_seguro}\n</datos_obra_no_confiables>",
         "dlp_aplicado": dlp_stats,
         "total_redacciones": total,
         "alerta_inyeccion": alerta_inyeccion,

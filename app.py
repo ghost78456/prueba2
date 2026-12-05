@@ -343,10 +343,19 @@ with tab1:
     )
 
     up_col1, up_col2 = st.columns([3, 1.4])
+    MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB reales validados en servidor
+    up_col1, up_col2 = st.columns([3, 1.4])
     archivo_adjunto = up_col1.file_uploader(
         "Adjuntar foto de falla en obra, plano o PDF de ensayo (opcional, máx. 10 MB):",
         type=["pdf", "png", "jpg", "jpeg", "webp"],
+        help="Aviso de privacidad: el escudo DLP redacta solo el texto. Las fotos y PDFs se envían sin redacción; usa únicamente documentos sintéticos.",
     )
+    up_col1.caption(
+        "Privacidad en adjuntos: el filtro DLP limpia solo texto; fotos/PDFs se envían tal cual a Gemini (sube únicamente documentos sintéticos)."
+    )
+    adjunto_excede_limite = archivo_adjunto is not None and archivo_adjunto.size > MAX_UPLOAD_BYTES
+    if adjunto_excede_limite:
+        up_col1.error("El archivo supera el límite de 10 MB y no se enviará al modelo.")
     with up_col2:
         st.markdown("<div style='height: 1.75rem;'></div>", unsafe_allow_html=True)
         st.button(
@@ -390,7 +399,7 @@ with tab1:
         st.code(live_dlp["payload_aislado"], language="xml")
 
     def _resolver_adjunto():
-        if archivo_adjunto is not None:
+        if archivo_adjunto is not None and not adjunto_excede_limite:
             return archivo_adjunto.getvalue(), archivo_adjunto.type, archivo_adjunto.name
         demo_att = st.session_state.get("demo_attachment")
         if demo_att:
@@ -549,9 +558,9 @@ with tab1:
             usage_txt = ""
             if usage:
                 usage_txt = (
-                    f" · Tokens (`usage_metadata`): **{usage['prompt_tokens']:,}** in + "
+                    f" · Tokens medidos (`usage_metadata`): **{usage['prompt_tokens']:,}** in + "
                     f"**{usage['output_tokens']:,}** out (**{usage['total_tokens']:,}** total) · "
-                    f"Costo est.: **US$ {usage['costo_usd_est']:.6f}** (~S/ {usage['costo_pen_est']:.5f})"
+                    f"Costo estimado (tarifas de referencia): **US$ {usage['costo_usd_est']:.6f}** (~S/ {usage['costo_pen_est']:.5f})"
                 )
 
             if ai_st == "LIVE":
@@ -954,9 +963,10 @@ with tab3:
             st.markdown(
                 """
 **Qué NO hace (Límites declarados)**
-- **No garantiza 0 % de error en la extracción:** la IA puede equivocarse al leer una fecha o categoría; por eso el paso 1.5 obliga a revisar y corregir antes de calcular.
-- **No sustituye** el criterio ni la firma del Ingeniero Residente, Calculista o Supervisor de Calidad.
-- **No ejecuta** aprobaciones autónomas de vaciados, no reemplaza ensayos de laboratorio ni incluye copias de normas comerciales de pago (NTP/ASTM/ISO 19650).
+- **El escudo DLP redacta solo texto:** los adjuntos (foto/PDF) se envían sin redacción a Gemini; por eso en esta versión solo se prueban con documentos sintéticos.
+- **La barrera anti-inyección no bloquea el 100 % de ataques posibles:** actúa como primera barrera heurística respaldada por aislamiento XML (`<datos_obra_no_confiables>`) y revisión humana previa al cálculo.
+- **No garantiza 0 % de error en la extracción:** la IA puede equivocarse en una fecha o categoría; el paso 1.5 obliga a revisar y corregir antes de calcular.
+- **No sustituye** el criterio ni la firma del Ingeniero Residente, Calculista o Supervisor, ni copia normas comerciales de pago (NTP/ASTM/ISO 19650).
 """
             )
 
@@ -973,7 +983,7 @@ with tab3:
             )
     with m2:
         with st.container(border=True):
-            st.subheader("Cumplimiento ConstruThon 2026 (AECODE)")
+            st.subheader("Cumplimiento ConstruThon 2026 (AECODE)y tokens medidos en vivo vía `usage_metadata` con costo estimado mediante tarifas de referencia.")
             st.markdown(
                 """
 - **Datos 100 % sintéticos:** sin expedientes reales, sin información confidencial ni claves en el repositorio.

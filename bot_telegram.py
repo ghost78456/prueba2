@@ -120,7 +120,7 @@ def formatear_respuesta(resultado: Dict[str, Any]) -> str:
     else:
         meta_txt = f"Procesado en vivo con {model_used}."
         if usage:
-            meta_txt += f" Tokens: {usage['prompt_tokens']} in / {usage['output_tokens']} out (~US$ {usage['costo_usd_est']:.6f})."
+            meta_txt += f" Tokens: {usage['prompt_tokens']} in / {usage['output_tokens']} out (costo est. ref. ~US$ {usage['costo_usd_est']:.6f})."
         lineas.append(meta_txt)
 
     lineas.append(f"Escudo DLP: {redacciones} dato(s) sensible(s) protegidos antes de consultar la IA.")
@@ -203,6 +203,7 @@ def iniciar_bot() -> None:
                         "Hola. Soy el canal movil complementario de ObraLab Guard.\n"
                         "Envia un reporte de obra, una foto de campo o un PDF tecnico "
                         "para analizar restricciones con escudo DLP y resúmenes normativos oficiales.\n"
+                        "Nota: el filtro DLP redacta solo texto; las fotos/PDFs no se redactan, envia unicamente archivos sinteticos.\n"
                         f"Limite operativo: {MAX_CONSULTAS_POR_MINUTO} consultas por minuto por chat.",
                         token=token,
                     )
