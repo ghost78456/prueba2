@@ -375,34 +375,22 @@ with tab1:
             alerta_texto = "\n".join(resumen_lines)
 
             st.info(
-                "Modo Campo (sin configuración): abre el bot desde tu celular para enviar "
+                "Modo Campo (sin configuración): abre @ObraLab_bot desde tu celular para enviar "
                 "reportes de texto, fotos de obra o PDFs con sanitización DLP y citas RAG."
             )
-            st.link_button(
-                "Abrir Bot de Campo en Telegram (1 clic desde celular)",
-                "https://t.me/ObraLab_bot.",
+            tg_start_url = "https://t.me/ObraLab_bot?start=campo"
+            tg_prefill_url = f"https://t.me/ObraLab_bot?text={urllib.parse.quote(alerta_texto[:900])}"
+
+            b1, b2 = st.columns(2)
+            b1.link_button(
+                "Iniciar @ObraLab_bot en Telegram",
+                tg_start_url,
                 type="primary",
                 use_container_width=True,
             )
-
-            chat_id_input = st.text_input(
-                "Telegram Chat ID o @canal (opcional para envío directo por bot):",
-                placeholder="-100123456789 o @mi_canal_obra",
-            )
-            a1, a2, a3, a4 = st.columns(4)
-            if a1.button("Despachar alerta Telegram", type="primary", use_container_width=True):
-                res_tg = dispatch_telegram_alert(chat_id_input, alerta_texto, telegram_token)
-                st.session_state["ultimo_despacho"] = res_tg
-
-            wa_url = f"https://wa.me/?text={urllib.parse.quote(alerta_texto)}"
-            a2.link_button("Enviar por WhatsApp", wa_url, use_container_width=True)
-
-            md_out = build_ice_markdown(eval_ice, rfi_edits, approved_set, date.today())
-            a3.download_button(
-                "Exportar Acta (.md)",
-                data=md_out,
-                file_name=f"Acta_ICE_{date.today().strftime('%Y%m%d')}.md",
-                mime="text/markdown",
+            b2.link_button(
+                "Abrir @ObraLab_bot con alerta precargada",
+                tg_prefill_url,
                 use_container_width=True,
             )
             if a4.button("Sellar Acta SHA-256 + QR", use_container_width=True):
