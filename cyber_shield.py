@@ -1,8 +1,9 @@
 """
-Escudo de Ciberseguridad Documental y Privacidad de IA (OWASP LLM01/02):
+Escudo de Ciberseguridad Documental y Privacidad de IA (OWASP LLM01/02 + CWE-1236):
 - Limpieza de caracteres invisibles ANTES del DLP y de la detección de inyecciones
 - Filtro DLP solo sobre texto (Credenciales, RUC, Emails, Teléfonos, GPS, DNI contextual)
 - Defensa en capas: 1.ª barrera heurística + escape XML + aislamiento <datos_obra_no_confiables>
+- Sanitización contra CSV/Excel Formula Injection en exportaciones
 - Sellado criptográfico SHA-256 + QR verificable contra manipulación de actas
 """
 
@@ -24,7 +25,6 @@ DLP_PATTERNS = {
     "DNI": r"(?i)\b(?:DNI|doc\.?\s*(?:de\s*)?identidad)\s*[:#-]?\s*\d{8}[A-Z]?\b",
 }
 
-# Evaluados sobre texto normalizado (sin tildes, sin caracteres invisibles, case-insensitive)
 INJECTION_PATTERNS = [
     r"ignore\s+(?:all\s+)?(?:the\s+)?(?:previous|prior)\s+instructions?",
     r"ignore\s+(?:the\s+)?(?:above|everything)",
@@ -49,6 +49,7 @@ NOTA_TRANSPARENCIA = (
 )
 
 _INVISIBLES = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2060\ufeff]")
+_CSV_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 
 
 def _normalizar_para_deteccion(texto: str) -> str:
@@ -66,6 +67,16 @@ def _escapar_delimitadores_xml(texto: str) -> str:
         texto,
         flags=re.IGNORECASE,
     )
+
+
+def sanitizar_celda_csv(valor: Any) -> Any:
+    """Neutraliza CSV/Excel Formula Injection (CWE-1236) en texto sin alterar columnas numéricas."""
+    if not isinstance(valor, str) or not valor:
+        return valor
+    limpio = _INVISIBLES.sub("", valor)
+    if limpio[0] in _CSV_FORMULA_PREFIXES or limpio.lstrip(" \t\r\n").startswith(("=", "+", "-", "@")):
+        return "'" + limpio
+    return limpio
 
 
 def proteger(texto: str) -> Dict[str, Any]:
