@@ -13,7 +13,7 @@ from typing import Any, Dict, List, Set
 
 import pandas as pd
 import streamlit as st
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 from ai_auditor import dispatch_telegram_alert, extraer_restricciones_ia
 from cyber_shield import (
@@ -75,14 +75,21 @@ def _coerce_date(val: Any, fallback: date) -> date:
 
 
 def generar_certificado_sintetico_png() -> bytes:
-    img = Image.new("RGB", (920, 520), color="#F8FAFC")
+    img = Image.new("RGB", (920, 560), color="#F8FAFC")
     draw = ImageDraw.Draw(img)
 
-    draw.rectangle([(0, 0), (920, 86)], fill="#0F172A")
-    draw.text((28, 18), "LABORATORIO SINTETICO DE MATERIALES — DEMO CONSTRUTHON 2026", fill="#F8FAFC")
-    draw.text((28, 52), "Ensayo de Humedad y Absorcion de Agregado Fino (Manual MTC R.D. 18-2016-MTC/14)", fill="#93C5FD")
+    try:
+        font_title = ImageFont.load_default(size=24)
+        font_sub = ImageFont.load_default(size=18)
+        font_body = ImageFont.load_default(size=17)
+    except TypeError:
+        font_title = font_sub = font_body = ImageFont.load_default()
 
-    draw.rectangle([(24, 108), (896, 492)], outline="#CBD5E1", width=2)
+    draw.rectangle([(0, 0), (920, 86)], fill="#0F172A")
+    draw.text((28, 18), "LABORATORIO SINTETICO DE MATERIALES - DEMO CONSTRUTHON 2026", fill="#F8FAFC", font=font_title)
+    draw.text((28, 52), "Ensayo de Humedad y Absorcion de Agregado Fino (Manual MTC R.D. 18-2016-MTC/14)", fill="#93C5FD", font=font_sub)
+
+    draw.rectangle([(24, 108), (896, 540)], outline="#CBD5E1", width=2)
     lineas = [
         ("Documento:", "CERT-SINT-0042 (100 % datos ficticios para validacion multimodal)", "#0F172A"),
         ("Frente / Elemento:", "Columnas Eje B-2 | Concreto especificado f'c = 210 kg/cm2", "#0F172A"),
@@ -92,23 +99,23 @@ def generar_certificado_sintetico_png() -> bytes:
         ("Observacion tecnica:", "No dosificar sin corregir relacion agua/cemento (RNE E.060 Cap. 5)", "#1E3A8A"),
         ("Firma del Laboratorio:", "[ SIN FIRMA TECNICA NI SELLO DE INGENIERO RESPONSABLE ]", "#B91C1C"),
     ]
-    y = 132
+    y = 128
     for label, val, color in lineas:
-        draw.text((44, y), label, fill="#475569")
-        draw.text((260, y), val, fill=color)
-        y += 48
+        draw.text((44, y), label, fill="#475569", font=font_sub)
+        draw.text((260, y), val, fill=color, font=font_body)
+        y += 46
 
-    draw.rectangle([(44, 430), (876, 474)], fill="#FEF2F2", outline="#EF4444", width=2)
+    draw.rectangle([(44, 462), (876, 512)], fill="#FEF2F2", outline="#EF4444", width=2)
     draw.text(
-        (60, 443),
-        "ALERTA DE PRUEBA: Certificado incompleto — requiere retencion preventiva y validacion humana.",
+        (60, 478),
+        "ALERTA DE PRUEBA: Certificado incompleto - requiere retencion preventiva y validacion humana.",
         fill="#991B1B",
+        font=font_body,
     )
 
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     return buf.getvalue()
-
 
 def cargar_certificado_sintetico_callback() -> None:
     st.session_state["scenario"] = "concreto"
