@@ -2,7 +2,7 @@
 
 > **ConstruThon 2026 (AECODE)**  
 > **Eje Temático elegido:** **Eje 5 — Uso excesivo de la IA (*"Usar la IA sin perder el criterio profesional"*)**  
-> **Enlace principal en línea (24/7 — Streamlit Cloud):** `[PEGA_AQUI_TU_URL_REAL_DE_STREAMLIT]`  
+> **Enlace principal en línea (24/7 — Streamlit Cloud):** `https://prueba2git-dem5gsbpohpuufw76tsxum.streamlit.app/`  
 > **Canal móvil complementario de campo:** `@ObraLab_bot` en Telegram (límite operativo: 5 consultas/min por chat)
 
 ---

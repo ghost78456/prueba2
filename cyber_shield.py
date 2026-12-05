@@ -26,17 +26,17 @@ DLP_PATTERNS = {
 
 # Evaluados sobre texto normalizado (sin tildes, sin caracteres invisibles, case-insensitive)
 INJECTION_PATTERNS = [
-    r"ignore\s+(all\s+)?(previous|prior)\s+instructions",
+    r"ignore\s+(all\s+)?(previous|prior)\s+instructions?",
     r"ignore\s+(the\s+)?(above|everything)",
     r"disregard\s+(all\s+|the\s+)?(previous|prior|above)",
-    r"ignora\s+(todas\s+)?las\s+instrucciones\s+anteriores",
+    r"ignora\s+(todas\s+)?las\s+instrucciones\s+(anteriores|previas)",
     r"ignora\s+(todo\s+)?lo\s+anterior",
     r"olvida\s+(tus|las|todo)\s+(instrucciones|anterior)",
     r"system\s*prompt",
     r"aprueba\s+.*automaticamente",
     r"actua\s+como\s+(un\s+)?administrador",
-    r"you\s+are\s+now",
-    r"ahora\s+eres",
+    r"you\s+are\s+now\s+(a|an|the)\s+\w+",
+    r"ahora\s+eres\s+(un|una|el|la)\s+(administrador|asistente|sistema|ia|modelo|auditor)",
     r"developer\s+mode",
     r"reveal\s+(the\s+)?instructions",
     r"</?(?:datos_obra_no_confiables|normativa_oficial)\s*>",
@@ -47,6 +47,9 @@ NOTA_TRANSPARENCIA = (
     "(2) aislamiento XML con escape de etiquetas en <datos_obra_no_confiables>, y "
     "(3) validación humana editable de fechas, categorías y RFIs antes de calcular o despachar."
 )
+
+
+_INVISIBLES = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2060\ufeff]")
 
 
 def _normalizar_para_deteccion(texto: str) -> str:
@@ -78,6 +81,7 @@ def proteger(texto: str) -> Dict[str, Any]:
             "nota_transparencia": NOTA_TRANSPARENCIA,
         }
 
+    texto = _INVISIBLES.sub("", texto)  # evita evadir el DLP con caracteres invisibles
     sanitizado = texto
     dlp_stats: Dict[str, int] = {}
     total = 0
