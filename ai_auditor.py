@@ -1,6 +1,6 @@
 """
 Capa IA y Despacho para Streamlit Cloud:
-- Verificación dinámica de modelo Gemini disponible (soluciona error de versión de API)
+- Rotación automática entre modelos Gemini activos ante 429 (cuota) o 404 (versión)
 - RAG en modo solo lectura (<normativa_oficial>) separado de <datos_obra_no_confiables>
 - Soporte multimodal (texto + foto/PDF)
 - Despacho sanitizado por Telegram Bot API
@@ -59,29 +59,53 @@ def resolve_verified_model(client: Any) -> str:
 
 
 def generate_with_verified_model(client: Any, contents: Any, schema: Any) -> Tuple[Any, str]:
-    """Intenta con gemini-4-hydrogen y ante error de versión consulta modelos disponibles."""
+    """Rota automáticamente entre modelos activos si hay 429 (cuota) o 404 (versión)."""
     config = types.GenerateContentConfig(
         response_mime_type="application/json",
         response_schema=schema,
     )
-    try:
-        resp = client.models.generate_content(
-            model="gemini-4-hydrogen",
-            contents=contents,
-            config=config,
-        )
-        return resp, "gemini-4-hydrogen"
-    except Exception as exc:
-        msg = str(exc).lower()
-        if "404" in msg or "not_found" in msg or "not found" in msg or "version" in msg:
-            verified_model = resolve_verified_model(client)
+    last_exc: Optional[Exception] = None
+    candidatos = list(PREFERRED_ACTIVE_MODELS)
+
+    for model_name in candidatos:
+        try:
             resp = client.models.generate_content(
-                model=verified_model,
+                model=model_name,
                 contents=contents,
                 config=config,
             )
-            return resp, verified_model
-        raise
+            return resp, model_name
+        except Exception as exc:
+            last_exc = exc
+            msg = str(exc).lower()
+            if any(
+                k in msg
+                for k in (
+                    "429",
+                    "resource_exhausted",
+                    "quota",
+                    "rate",
+                    "404",
+                    "not_found",
+                    "not found",
+                    "version",
+                )
+            ):
+                continue
+            raise
+
+    verified_model = resolve_verified_model(client)
+    if verified_model not in candidatos:
+        resp = client.models.generate_content(
+            model=verified_model,
+            contents=contents,
+            config=config,
+        )
+        return resp, verified_model
+
+    if last_exc is not None:
+        raise last_exc
+    raise RuntimeError("No se encontró un modelo Gemini disponible.")
 
 
 def extraer_restricciones_ia(
@@ -120,7 +144,7 @@ def extraer_restricciones_ia(
         fb_items: List[RestriccionExtraida] = fallback_demo(fecha_hoy, scenario_hint)
         return {
             "items": fb_items,
-            "resumen_operativo": "Modo demostración local activo: escenarios sintéticos evaluados con cálculo determinista y citas normativas RAG.",
+            "resumen_operativo": "Modo respaldo determinista local: restricciones sintéticas evaluadas con citas normativas RAG y cálculo verificable.",
             "es_fallback": True,
             "bloqueado": False,
             "rep_seg": rep_seg,
@@ -128,7 +152,7 @@ def extraer_restricciones_ia(
             "traza_agentes": {
                 "ciber_sanitizador": f"DLP ({rep_seg['total_redacciones']} datos redactados) + RAG solo lectura ({len(rag_fragments)} fragmentos).",
                 "extractor_multimodal": "Respaldo determinista sintético (configure GEMINI_API_KEY en Secrets para análisis en vivo).",
-                "orquestador_riesgos": "Holguras, PPC y exposición económica (S/) listos para aprobación humana.",
+                "orquestador_riesgos": "Holguras, PPC y exposición económica (S/) calculados en Python determinista (0 % IA).",
             },
             "detalle": "Sin GEMINI_API_KEY en Secrets: usando datos sintéticos locales.",
         }
@@ -167,8 +191,8 @@ Categorías válidas: PLANOS_DISENO, MATERIALES, PERMISOS, EQUIPOS, MANO_OBRA, P
             "rag_fragments": rag_fragments,
             "traza_agentes": {
                 "ciber_sanitizador": f"DLP ({rep_seg['total_redacciones']} datos redactados) + {len(rag_fragments)} fragmentos RAG en <normativa_oficial>.",
-                "extractor_multimodal": f"Extraídas {len(parsed.items)} restricciones con citas normativas usando {model_used}.",
-                "orquestador_riesgos": "Holguras, PPC y exposición económica (S/) calculados para aprobación humana.",
+                "extractor_multimodal": f"Extraídas {len(parsed.items)} restricciones estructuradas usando {model_used}.",
+                "orquestador_riesgos": "Holguras, PPC y exposición económica (S/) calculados en Python determinista (0 % IA).",
             },
             "detalle": f"Procesado en vivo con {model_used}.",
         }
@@ -176,17 +200,17 @@ Categorías válidas: PLANOS_DISENO, MATERIALES, PERMISOS, EQUIPOS, MANO_OBRA, P
         fb_items = fallback_demo(fecha_hoy, scenario_hint)
         return {
             "items": fb_items,
-            "resumen_operativo": "Contingencia determinista activada por error de red/API; los cálculos y citas de respaldo siguen operativos.",
+            "resumen_operativo": "Contingencia determinista activada por límite de cuota/red; los cálculos de holgura, S/ y citas RAG siguen operativos.",
             "es_fallback": True,
             "bloqueado": False,
             "rep_seg": rep_seg,
             "rag_fragments": rag_fragments,
             "traza_agentes": {
                 "ciber_sanitizador": f"DLP ({rep_seg['total_redacciones']} datos redactados) + RAG solo lectura.",
-                "extractor_multimodal": f"Contingencia activada ({type(exc).__name__}).",
+                "extractor_multimodal": f"Contingencia determinista activada ({type(exc).__name__}).",
                 "orquestador_riesgos": "Holguras, PPC y exposición económica (S/) calculados determinísticamente.",
             },
-            "detalle": f"Contingencia local activada ({type(exc).__name__}: {exc}).",
+            "detalle": f"Contingencia local activada ({type(exc).__name__}).",
         }
 
 
@@ -262,17 +286,31 @@ class TriajeCampoIA(BaseModel):
     justificacion_breve: str
 
 
-class RubricaConstruThonIA(BaseModel):
-    criterio_a_problema_25: float = Field(ge=0.0, le=25.0)
-    criterio_b_producto_25: float = Field(ge=0.0, le=25.0)
-    criterio_c_ia_15: float = Field(ge=0.0, le=15.0)
-    criterio_d_viabilidad_10: float = Field(ge=0.0, le=10.0)
-    criterio_e_demo_25: float = Field(ge=0.0, le=25.0)
-    es_innovadora: bool
-    es_realista: bool
-    es_entendible: bool
-    veredicto_global: str
-    observacion_critica: str
+def _triaje_respaldo_determinista(texto_sanitizado: str, motivo: str) -> Dict[str, Any]:
+    """Respaldo transparente por reglas cuando la cuota de API está agotada o sin clave."""
+    low = (texto_sanitizado or "").lower()
+    incluye_concreto = any(k in low for k in ("concreto", "f'c", "fc", "arena", "humedad", "vaciado", "probeta"))
+    if any(k in low for k in ("permiso", "municipal", "desvío", "desvio")):
+        cat = "permisos"
+    elif incluye_concreto or any(k in low for k in ("acero", "material", "agregado")):
+        cat = "materiales"
+    elif any(k in low for k in ("grúa", "grua", "bomba", "freno", "izaje")):
+        cat = "equipos"
+    elif any(k in low for k in ("plano", "interferencia", "viga", "bim", "replanteo")):
+        cat = "planos_diseno"
+    else:
+        cat = "prerrequisito"
+
+    critico = any(k in low for k in ("frena", "parada", "falla", "sin firma", "húmeda", "humeda", "interferencia", "demorará", "demorara", "urgente"))
+    return {
+        "es_bloqueo_critico": critico,
+        "probabilidad_bloqueo_pct": 85 if critico else 45,
+        "incluye_calidad_concreto": incluye_concreto,
+        "categoria_dominante": cat,
+        "severidad_0_a_3": 2.6 if critico else 1.4,
+        "justificacion_breve": f"Clasificación por reglas locales ({motivo}); revisar detalle determinista en la matriz inferior.",
+        "model_used": "Respaldo determinista local",
+    }
 
 
 def ejecutar_triaje_rapido(
@@ -285,7 +323,7 @@ def ejecutar_triaje_rapido(
     if rep_seg["alerta_inyeccion"]:
         return None, f"Triaje bloqueado por barrera anti-inyección ({rep_seg['patron_inyeccion_detectado']})."
     if not api_key or not api_key.strip() or genai is None:
-        return None, "Configure GEMINI_API_KEY en Streamlit Secrets para ejecutar el triaje en vivo."
+        return _triaje_respaldo_determinista(rep_seg["texto_sanitizado"], "sin API key configurada"), None
 
     try:
         client = genai.Client(api_key=api_key.strip())
@@ -303,48 +341,5 @@ Evalúa si es bloqueo crítico, si involucra calidad de concreto/agregados, la c
         data = parsed.model_dump()
         data["model_used"] = model_used
         return data, None
-    except Exception as exc:
-        return None, f"Error en triaje rápido: {exc}"
-
-
-def evaluar_rubrica_construthon(
-    solution_brief: str,
-    api_key: str,
-) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
-    rep_seg = proteger(solution_brief)
-    if rep_seg["alerta_inyeccion"]:
-        return None, f"Evaluación bloqueada por barrera anti-inyección ({rep_seg['patron_inyeccion_detectado']})."
-    if not api_key or not api_key.strip() or genai is None:
-        return None, "Configure GEMINI_API_KEY en Streamlit Secrets para evaluar la rúbrica con IA."
-
-    try:
-        client = genai.Client(api_key=api_key.strip())
-        prompt = """
-Evalúa objetivamente y con criterio estricto de jurado esta propuesta frente al Cuadro 2 oficial de ConstruThon 2026 (AECODE):
-- A. Problema e impacto (0-25)
-- B. Producto que funciona y actúa, no solo tablero pasivo (0-25)
-- C. Uso de IA verificable, automatización y Human-in-the-Loop (0-15)
-- D. Viabilidad real de piloto, costos y límites (0-10)
-- E. Demo y presentación entendible en 5 minutos (0-25)
-Indica si es innovadora, realista y entendible, y da una observación crítica concreta.
-""".strip()
-        resp, model_used = generate_with_verified_model(
-            client,
-            [prompt, rep_seg["payload_aislado"]],
-            RubricaConstruThonIA,
-        )
-        parsed = RubricaConstruThonIA.model_validate_json(resp.text)
-        data = parsed.model_dump()
-        data["total_score"] = round(
-            data["criterio_a_problema_25"]
-            + data["criterio_b_producto_25"]
-            + data["criterio_c_ia_15"]
-            + data["criterio_d_viabilidad_10"]
-            + data["criterio_e_demo_25"],
-            1,
-        )
-        data["model_used"] = model_used
-        return data, None
-    except Exception as exc:
-        return None, f"Error al evaluar rúbrica: {exc}"
-
+    except Exception:
+        return _triaje_respaldo_determinista(rep_seg["texto_sanitizado"], "cuota API en contingencia"), None

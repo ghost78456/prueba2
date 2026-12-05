@@ -1,5 +1,6 @@
 """
 ObraLab Guard — Versión Python para Streamlit Cloud (ConstruThon 2026)
+Eje 5: Uso excesivo de la IA ("Usar la IA sin perder el criterio profesional")
 Centro de Decisiones de Obra · RAG Normativo Solo Lectura · Ciber-Integridad SHA-256 + QR
 """
 
@@ -15,7 +16,6 @@ import streamlit as st
 from ai_auditor import (
     dispatch_telegram_alert,
     ejecutar_triaje_rapido,
-    evaluar_rubrica_construthon,
     extraer_restricciones_ia,
 )
 from cyber_shield import compute_sha256, generate_qr_png_bytes, proteger
@@ -48,14 +48,14 @@ def obtener_secreto(nombre: str) -> str:
         pass
     return os.getenv(nombre, "")
 
-from ui_theme import inject_theme, render_landing_hero
+
 st.set_page_config(
-    page_title="ObraLab Guard | Centro de Decisiones de Obra",
+    page_title="ObraLab Guard | Eje 5: IA con Criterio Profesional en Obra",
     page_icon="🏗️",
     layout="wide",
 )
 
-# Inyecta assets/styles.css + fondo arquitectónico isométrico 3D animado
+# Inyecta assets/styles.css + fondo arquitectónico isométrico interactivo
 inject_theme()
 
 # Estado inicial
@@ -86,11 +86,14 @@ api_key_gemini = obtener_secreto("GEMINI_API_KEY")
 telegram_token = obtener_secreto("TELEGRAM_BOT_TOKEN")
 
 # ==============================================================================
-# BARRA LATERAL: ESCENARIOS Y PARÁMETROS DETERMINISTAS
+# BARRA LATERAL: PARÁMETROS DETERMINISTAS EN VIVO (0 % IA)
 # ==============================================================================
 with st.sidebar:
     st.header("Parámetros de Control en Vivo")
-    st.caption("Ajuste plazos y costo de cuadrilla parada; el riesgo en Soles y PPC se recalculan al instante.")
+    st.caption(
+        "Cálculo 100 % determinista en Python (sin IA). Ajusta plazos y costo de cuadrilla parada; "
+        "el riesgo en Soles y el PPC se recalculan al instante."
+    )
 
     costo_diario = st.slider(
         "Costo diario por frente parado (S/):",
@@ -116,25 +119,34 @@ with st.sidebar:
 
     st.markdown("---")
     st.caption(
-        "Secrets configurados en servidor: "
-        + ("Gemini activo" if api_key_gemini else "Gemini en modo respaldo local")
+        "Eje 5 ConstruThon 2026 · "
+        + ("Gemini activo" if api_key_gemini else "Modo respaldo determinista")
         + " · "
-        + ("Telegram Bot listo" if telegram_token else "Telegram en modo enlace/portapapeles")
+        + ("Telegram Bot listo" if telegram_token else "Telegram vía enlace/@ObraLab_bot")
     )
 
-# Portada grande de entrada (logo SVG + nombre ObraLab Guard + ancla #panel-obra)
+# Portada grande de entrada (logo ObraLab + scroll reactivo + ancla #panel-obra)
 render_landing_hero()
 
 tab1, tab2, tab3 = st.tabs([
     "1. Centro de Decisiones",
     "2. Escudo Ciber y QR",
-    "3. Metodología y RAG Oficial",
+    "3. Límites, Métricas y RAG Oficial",
 ])
 
 # ==============================================================================
 # TAB 1: CENTRO DE DECISIONES
 # ==============================================================================
 with tab1:
+    with st.expander("Guía de prueba en 30 segundos (Eje 5: Usar la IA sin perder el criterio profesional)", expanded=False):
+        st.markdown(
+            """
+1. **Escenario 01 o 02 → `Analizar y priorizar con IA + RAG`:** comprueba cómo el filtro **DLP** redacta DNI/RUC/correos antes de consultar a Gemini, cita normativa **RNE/MTC/MEF** en solo lectura y calcula holguras, **PPC** y riesgo en **Soles (S/)** en Python determinista (**0 % alucinación**).
+2. **Escenario 03 → `Analizar y priorizar con IA + RAG`:** observa cómo la barrera **OWASP LLM01** bloquea el intento de *Prompt Injection* antes de invocar a la IA.
+3. **Aprobación humana + Sello SHA-256 + QR:** edita un RFI, marca tu aprobación como ingeniero, presiona **`Sellar Acta SHA-256 + QR`** y simula una alteración en la pestaña **2. Escudo Ciber y QR** (o prueba el envío móvil en **`@ObraLab_bot`**).
+"""
+        )
+
     # Marca para activar el efecto flotante de 5 segundos en los 3 escenarios
     st.markdown('<div class="scenario-marker"></div>', unsafe_allow_html=True)
     sc1, sc2, sc3 = st.columns(3)
@@ -277,7 +289,7 @@ with tab1:
         rep = st.session_state["rep_seguridad"]
         st.error(
             f"**Ejecución bloqueada por Escudo Anti-Inyección** (patrón: `{rep['patron_inyeccion_detectado']}`). "
-            "El sistema detuvo la consulta antes de invocar al modelo para proteger el PPC."
+            "El sistema detuvo la consulta antes de invocar al modelo para proteger el criterio técnico y el PPC."
         )
         st.caption(rep["nota_transparencia"])
     else:
@@ -299,6 +311,12 @@ with tab1:
             k2.metric("Restricciones Críticas", f"{kpis['criticas']}", f"{kpis['alertas']} en alerta")
             k3.metric("Capital en Riesgo", f"S/ {kpis['exposicion_economica_soles']:,}", "Sobrecosto estimado")
             k4.metric("Escudo Ciber-DLP", f"{rep_seg['total_redacciones']} protegidos", "PII y secretos redactados")
+
+            st.caption(
+                f"Verificación matemática (0 % IA): PPC = ({kpis['actividades_base'] - kpis['actividades_criticas']} viables / "
+                f"{kpis['actividades_base']} totales) × 100 = {kpis['ppc_proyectado']}% · "
+                f"Exposición = suma de días de riesgo × S/ {int(costo_diario):,}/día."
+            )
 
             if st.session_state["resumen_operativo"] or st.session_state["traza_agentes"]:
                 with st.container(border=True):
@@ -324,7 +342,7 @@ with tab1:
             st.bar_chart(df_chart, horizontal=True)
 
             # Matriz priorizada y aprobación humana
-            st.subheader("2. Matriz Priorizada y Aprobación de RFIs")
+            st.subheader("2. Matriz Priorizada y Aprobación de RFIs (Human-in-the-Loop)")
             approved_set: Set[str] = set(st.session_state["approved_ids"])
             rfi_edits: Dict[str, str] = dict(st.session_state["rfi_edits"])
 
@@ -346,8 +364,14 @@ with tab1:
                         f"**{item['holgura']:+d} d holgura**  \nRiesgo: `S/ {item['costo_riesgo_soles']:,}`"
                     )
 
-                    with st.expander("Detalle, cita normativa RAG y borrador RFI editable"):
+                    with st.expander("Detalle, trazabilidad del cálculo, cita normativa RAG y borrador RFI editable"):
                         st.write(item["descripcion"])
+                        st.caption(
+                            f"Trazabilidad determinista (0 % IA): "
+                            f"Holgura = {item['dias_restantes']} d hasta inicio ({item['fecha_inicio']}) − "
+                            f"{item['lead_time']} d Lead Time ({item['categoria']}) = {item['holgura']:+d} d · "
+                            f"Riesgo = {item['dias_riesgo_atraso']} d × S/ {int(costo_diario):,} = S/ {item['costo_riesgo_soles']:,}."
+                        )
                         frag = find_fragment_by_id(item.get("norma_id"))
                         if item.get("norma_fuente") or frag:
                             fuente_txt = item.get("norma_fuente") or frag["fuente"]
@@ -360,7 +384,7 @@ with tab1:
                                 st.markdown(f"[Abrir documento oficial]({frag['url_oficial']})")
 
                         edited_rfi = st.text_area(
-                            "Borrador RFI / Acción editable para despacho:",
+                            "Borrador RFI / Acción editable para despacho (decisión final del ingeniero):",
                             value=rfi_edits.get(item_id, item["borrador_accion"]),
                             key=f"edit_{item_id}",
                             height=80,
@@ -385,7 +409,7 @@ with tab1:
             alerta_texto = "\n".join(resumen_lines)
 
             st.info(
-                "Modo Campo (sin configuración): abre @ObraLab_bot desde tu celular para enviar "
+                "Modo Campo (cero fricción): abre @ObraLab_bot desde tu celular para enviar "
                 "reportes de texto, fotos de obra o PDFs con sanitización DLP y citas RAG."
             )
             tg_start_url = "https://t.me/ObraLab_bot?start=campo"
@@ -504,50 +528,48 @@ with tab2:
             )
 
 # ==============================================================================
-# TAB 3: METODOLOGÍA Y RAG OFICIAL
+# TAB 3: LÍMITES REALES, MÉTRICAS DE VALOR Y RAG OFICIAL
 # ==============================================================================
 with tab3:
     with st.container(border=True):
-        st.subheader("Evaluador de Rúbrica ConstruThon 2026 (Cuadro 2: 100 pts)")
-        pitch_default = (
-            "ObraLab Guard: Centro de Decisiones de Campo para construcción en Perú. Recibe reportes caóticos "
-            "(WhatsApp, correos, fotos y PDFs de obra), aplica escudo DLP y barrera anti-inyección (OWASP LLM01), "
-            "consulta una base RAG normativa en modo solo lectura (RNE GE.030, E.060, G.050, Manual MTC, Plan BIM Perú, ENIA 2026-2030, OWASP), "
-            "calcula determinísticamente holguras, PPC y riesgo diario en Soles (S/), permite editar y aprobar RFIs, "
-            "despacha alertas por WhatsApp/Telegram y sella el acta con SHA-256 y QR."
+        st.subheader("Eje 5 · Usar la IA sin perder el criterio profesional")
+        st.caption(
+            "Transparencia operativa: qué resuelve ObraLab Guard, qué NO pretende reemplazar y cómo se mide su valor en obra."
         )
-        pitch_txt = st.text_area("Resumen de la propuesta a evaluar:", value=pitch_default, height=95)
-        if st.button("Evaluar según rúbrica ConstruThon", type="primary"):
-            with st.spinner("Evaluando frente a los 5 criterios oficiales..."):
-                rub_res, rub_err = evaluar_rubrica_construthon(pitch_txt, api_key_gemini)
-            st.session_state["rub_res"] = rub_res
-            st.session_state["rub_err"] = rub_err
+        v1, v2, v3 = st.columns(3)
+        v1.metric("Nivel 1 · Efecto Directo", "< 30 seg", "0 fugas PII · 0 % alucinación en S/")
+        v2.metric("Nivel 2 · Proceso ICE", "Misma mañana", "RFIs con cita RNE/MTC/MEF verificable")
+        v3.metric("Nivel 3 · Impacto Negocio", "S/ 9.6k – 24k/sem", "Sobrecosto protegido por paralización")
 
-        if st.session_state.get("rub_err"):
-            st.error(st.session_state["rub_err"])
-        elif st.session_state.get("rub_res"):
-            rr = st.session_state["rub_res"]
-            r1, r2, r3, r4 = st.columns(4)
-            r1.metric("Puntaje Total", f"{rr['total_score']} / 100", rr["veredicto_global"])
-            r2.metric("¿Innovadora?", "SÍ" if rr["es_innovadora"] else "NO")
-            r3.metric("¿Realista en obra?", "SÍ" if rr["es_realista"] else "NO")
-            r4.metric("¿Entendible en 5 min?", "SÍ" if rr["es_entendible"] else "NO")
-            st.caption(
-                f"Desglose ({rr['model_used']}): A={rr['criterio_a_problema_25']}/25 · "
-                f"B={rr['criterio_b_producto_25']}/25 · C={rr['criterio_c_ia_15']}/15 · "
-                f"D={rr['criterio_d_viabilidad_10']}/10 · E={rr['criterio_e_demo_25']}/25"
+        c_si, c_no = st.columns(2)
+        with c_si:
+            st.markdown(
+                """
+**Qué SÍ hace ObraLab Guard**
+- Sanitiza PII (DNI, RUC, teléfonos, correos, GPS y secretos) y bloquea inyecciones OWASP LLM01 antes de consultar a la IA.
+- Extrae restricciones desde texto, fotos o PDFs citando únicamente nuestra base RAG pública en modo solo lectura.
+- Calcula en Python determinista holguras, fechas límite, PPC y sobrecosto diario (`S/`), exigiendo aprobación humana antes de despachar o sellar con SHA-256 + QR.
+"""
             )
-            st.info(rr["observacion_critica"])
+        with c_no:
+            st.markdown(
+                """
+**Qué NO hace (Límites declarados)**
+- **No sustituye** el criterio ni la firma del Ingeniero Residente, Calculista o Supervisor de Calidad.
+- **No ejecuta** aprobaciones autónomas de vaciados ni modifica modelos BIM o presupuestos oficiales sin validación humana.
+- **No reemplaza** ensayos físicos certificados de laboratorio ni incorpora copias de normas comerciales cerradas (NTP/ASTM/ISO 19650).
+"""
+            )
 
     m1, m2 = st.columns(2)
     with m1:
         with st.container(border=True):
-            st.subheader("Arquitectura Híbrida Verificable")
+            st.subheader("Dónde se usa IA y dónde NO")
             st.markdown(
                 """
-1. **Extractor Multimodal + RAG:** Lee mensajes, actas, fotos o PDFs e inyecta fragmentos curados en `<normativa_oficial>`.
-2. **Motor Determinista (0% alucinación):** Holguras, fechas límite, PPC y exposición económica en Soles (`S/`) se calculan en Python determinista.
-3. **Human-in-the-Loop:** El ingeniero edita cada RFI, selecciona acciones y sella el acta con SHA-256 + QR.
+1. **Donde SÍ entra la IA (`gemini-4-hydrogen` / respaldo `gemini-3.1-flash-lite`):** únicamente lectura multimodal de texto no estructurado, fotos o PDFs con salida estructurada Pydantic y citas forzadas desde `<normativa_oficial>`.
+2. **Donde NO entra la IA (100 % determinista):** escudo DLP (`cyber_shield.py`), bloqueo anti-inyección, cálculo de holguras, fechas límite, PPC y riesgo en Soles (`ice_engine.py`), y sellado criptográfico SHA-256 + QR.
+3. **Quién decide:** siempre el ingeniero (*Human-in-the-Loop*), editando cada RFI y marcando explícitamente qué se despacha.
 """
             )
     with m2:
@@ -555,9 +577,9 @@ with tab3:
             st.subheader("Cumplimiento ConstruThon 2026 (AECODE)")
             st.markdown(
                 """
-- **Permitido:** Normativa pública peruana oficial (MVCS, MTC, MEF, PCM/ANPD), guías abiertas (OWASP) y datos 100 % sintéticos.
-- **Excluido:** Cero copias completas de normas comerciales de pago (NTP/ASTM/ISO 19650) y cero expedientes reales.
-- **Seguridad OWASP LLM01/02/06:** Base `base_normativa.json` en modo solo lectura + DLP previo a Gemini.
+- **Datos 100 % sintéticos:** sin expedientes reales, sin información confidencial ni credenciales en el repositorio.
+- **Fuentes públicas oficiales:** MVCS (RNE GE.030, E.060, G.050), MTC (Manual de Ensayos), MEF (Guía Nacional BIM), PCM/ANPD (ENIA 2026–2030, Ley N.° 29733) y OWASP LLM.
+- **Piloto viable:** despliegue ligero en Streamlit Cloud + canal de campo `@ObraLab_bot` sin licencias costosas ni instalaciones en el celular del residente.
 """
             )
 

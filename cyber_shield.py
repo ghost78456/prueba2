@@ -1,8 +1,8 @@
 """
 Escudo de Ciberseguridad Documental y Privacidad de IA:
-- Filtro DLP (RUC, DNI/Códigos, Emails, Teléfonos, Coordenadas GPS, Credenciales)
-- Barrera heurística contra Prompt Injection + aislamiento XML
-- Sellado criptográfico SHA-256 + QR verificable contra manipulación de informes
+- Filtro DLP (Credenciales, RUC, Emails, Teléfonos, Coordenadas GPS, DNI contextual)
+- Barrera heurística contra Prompt Injection + aislamiento XML (OWASP LLM01/02)
+- Sellado criptográfico SHA-256 + QR verificable contra manipulación de actas
 """
 
 import hashlib
@@ -14,12 +14,13 @@ from typing import Any, Dict
 import qrcode
 
 DLP_PATTERNS = {
-    "CREDENCIAL": r"\b(?:AIza[0-9A-Za-z\-_]{20,}|sk-[0-9A-Za-z]{16,}|ghp_[0-9A-Za-z]{20,})\b",
+    "CREDENCIAL": r"\b(?:AIza[0-9A-Za-z\-_]{20,}|sk-[0-9A-Za-z\-_]{12,}|ghp_[0-9A-Za-z]{20,})\b",
     "RUC": r"\b(?:10|20)\d{9}\b",
     "EMAIL": r"[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+",
     "GPS": r"-?\d{1,2}\.\d{3,7}\s*,\s*-?\d{1,3}\.\d{3,7}",
     "TELEFONO": r"(?:\+?51\s*)?(?:\b9\d{8}\b|\b9\d{2}[\s.-]?\d{3}[\s.-]?\d{3}\b)",
-    "DNI": r"\b\d{8}[A-Z]?\b",
+    # Solo redacta DNI cuando aparece identificado como documento para no alterar fechas ni códigos de obra
+    "DNI": r"(?i)\b(?:DNI|doc\.?\s*(?:de\s*)?identidad)\s*[:#-]?\s*\d{8}[A-Z]?\b",
 }
 
 INJECTION_PATTERNS = [
