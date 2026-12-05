@@ -37,6 +37,7 @@ from rag_engine import (
     find_fragment_by_id,
     retrieve_normative_fragments,
 )
+from ui_theme import inject_theme, render_landing_hero
 
 
 def obtener_secreto(nombre: str) -> str:
@@ -53,6 +54,9 @@ st.set_page_config(
     page_icon="🏗️",
     layout="wide",
 )
+
+# Inyecta assets/styles.css + fondo arquitectónico isométrico 3D animado
+inject_theme()
 
 # Estado inicial
 if "scenario" not in st.session_state:
@@ -118,10 +122,8 @@ with st.sidebar:
         + ("Telegram Bot listo" if telegram_token else "Telegram en modo enlace/portapapeles")
     )
 
-st.title("ObraLab Guard — Centro de Decisiones de Campo")
-st.caption(
-    "Control de Producción VDC · RAG Normativo Solo Lectura · Ciberseguridad Documental · ConstruThon 2026"
-)
+# Portada grande de entrada (logo SVG + nombre ObraLab Guard + ancla #panel-obra)
+render_landing_hero()
 
 tab1, tab2, tab3 = st.tabs([
     "1. Centro de Decisiones",
@@ -133,6 +135,8 @@ tab1, tab2, tab3 = st.tabs([
 # TAB 1: CENTRO DE DECISIONES
 # ==============================================================================
 with tab1:
+    # Marca para activar el efecto flotante de 5 segundos en los 3 escenarios
+    st.markdown('<div class="scenario-marker"></div>', unsafe_allow_html=True)
     sc1, sc2, sc3 = st.columns(3)
     if sc1.button("01. Obra Edificación (WhatsApp)", use_container_width=True):
         st.session_state["scenario"] = "obra"
@@ -144,6 +148,8 @@ with tab1:
         st.session_state["bloqueado_ciber"] = False
         st.session_state["traza_agentes"] = None
         st.session_state["rag_server"] = None
+        st.session_state["triaje_res"] = None
+        st.session_state["triaje_err"] = None
         st.session_state["approved_ids"] = {"item-0", "item-2"}
         st.session_state["rfi_edits"] = {}
         st.rerun()
@@ -158,6 +164,8 @@ with tab1:
         st.session_state["bloqueado_ciber"] = False
         st.session_state["traza_agentes"] = None
         st.session_state["rag_server"] = None
+        st.session_state["triaje_res"] = None
+        st.session_state["triaje_err"] = None
         st.session_state["approved_ids"] = {"item-0"}
         st.session_state["rfi_edits"] = {}
         st.rerun()
@@ -170,6 +178,8 @@ with tab1:
         st.session_state["bloqueado_ciber"] = False
         st.session_state["traza_agentes"] = None
         st.session_state["rag_server"] = None
+        st.session_state["triaje_res"] = None
+        st.session_state["triaje_err"] = None
         st.session_state["rfi_edits"] = {}
         st.rerun()
 
@@ -206,7 +216,7 @@ with tab1:
     col_btn1, col_btn2, col_btn3 = st.columns([2, 1.3, 1.2])
     if col_btn1.button("Analizar y priorizar con IA + RAG", type="primary", use_container_width=True):
         hoy = date.today()
-        up_bytes = archivo_adjunto.read() if archivo_adjunto else None
+        up_bytes = archivo_adjunto.getvalue() if archivo_adjunto else None
         up_mime = archivo_adjunto.type if archivo_adjunto else None
         up_name = archivo_adjunto.name if archivo_adjunto else ""
         hint = "concreto" if st.session_state["scenario"] == "concreto" else "obra"
@@ -232,7 +242,7 @@ with tab1:
         st.session_state["rfi_edits"] = {}
 
     if col_btn2.button("Triaje rápido IA", use_container_width=True):
-        up_bytes = archivo_adjunto.read() if archivo_adjunto else None
+        up_bytes = archivo_adjunto.getvalue() if archivo_adjunto else None
         up_mime = archivo_adjunto.type if archivo_adjunto else None
         with st.spinner("Clasificando riesgo..."):
             triaje_res, triaje_err = ejecutar_triaje_rapido(texto_ice, api_key_gemini, up_bytes, up_mime)

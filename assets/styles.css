@@ -1,0 +1,625 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap');
+
+:root {
+    --bg-deep: #060B14;
+    --bg-glass: rgba(11, 18, 34, 0.82);
+    --bg-glass-hover: rgba(17, 27, 50, 0.94);
+    --border-soft: rgba(148, 163, 184, 0.16);
+    --border-cyan: rgba(56, 189, 248, 0.45);
+    --blue-primary: #2563EB;
+    --cyan-blueprint: #38BDF8;
+    --cyber-green: #10B981;
+    --amber-alert: #F59E0B;
+    --crimson-risk: #EF4444;
+    --text-main: #F8FAFC;
+    --text-muted: #94A3B8;
+    --radius-md: 14px;
+    --radius-lg: 20px;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+/* ==========================================================================
+   BASE TRANSPARENTE PARA MOSTRAR EL SKYLINE ISOMÉTRICO DETRÁS
+   ========================================================================== */
+html, body, .stApp {
+    background-color: var(--bg-deep) !important;
+    color: var(--text-main);
+}
+
+[data-testid="stAppViewContainer"],
+[data-testid="stMain"],
+[data-testid="stHeader"] {
+    background: transparent !important;
+}
+
+/* NO usar transform en .block-container para no romper position: fixed */
+.block-container {
+    position: relative;
+    z-index: 1;
+    max-width: 1180px;
+    padding-top: 1.5rem;
+    padding-bottom: 4rem;
+}
+
+/* ==========================================================================
+   FONDO ANIMADO 3D: EDIFICIOS ISOMÉTRICOS QUE CRECEN Y SE ACHICAN (CSS PURO)
+   ========================================================================== */
+.obralab-city-bg {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 24%, #0E1F3D 0%, #070D19 64%, #04070E 100%);
+}
+
+/* Mantener opacity: 1 aquí para que preserve-3d no se aplane en Chrome/Edge */
+.iso-city-stage {
+    position: absolute;
+    top: 50%;
+    left: 52%;
+    width: 980px;
+    height: 980px;
+    transform: translate(-50%, -44%) rotateX(58deg) rotateZ(-45deg);
+    transform-style: preserve-3d;
+}
+
+.bldg {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    width: var(--w);
+    height: var(--d);
+    transform-style: preserve-3d;
+    animation: buildingBreath var(--dur) ease-in-out var(--delay) infinite alternate;
+    will-change: transform;
+}
+
+@keyframes buildingBreath {
+    0% {
+        transform: translateZ(var(--z-min));
+    }
+    100% {
+        transform: translateZ(var(--z-max));
+    }
+}
+
+.bldg .face {
+    position: absolute;
+    box-sizing: border-box;
+    backface-visibility: hidden;
+}
+
+/* Techo del edificio */
+.bldg .f-top {
+    inset: 0;
+    transform: translateZ(var(--h));
+}
+
+/* Fachada frontal-izquierda (altura = --h hacia +Z) */
+.bldg .f-front {
+    top: 100%;
+    left: 0;
+    width: 100%;
+    height: var(--h);
+    transform-origin: top center;
+    transform: rotateX(90deg);
+}
+
+/* Fachada frontal-derecha (ancho = --h hacia +Z) */
+.bldg .f-side {
+    top: 0;
+    left: 100%;
+    width: var(--h);
+    height: 100%;
+    transform-origin: left center;
+    transform: rotateY(-90deg);
+}
+
+/* Variante 1: Edificio Blueprint Azul (como los volúmenes azules del video) */
+.bldg-blue .f-top {
+    background: linear-gradient(135deg, #38BDF8 0%, #0284C7 100%);
+    border: 1px solid rgba(224, 242, 254, 0.65);
+    box-shadow: inset 0 0 0 5px rgba(2, 132, 199, 0.45);
+}
+
+.bldg-blue .f-front {
+    background-color: #0369A1;
+    background-image:
+        repeating-linear-gradient(
+            to bottom,
+            rgba(186, 230, 253, 0.24) 0px,
+            rgba(186, 230, 253, 0.24) 3px,
+            transparent 3px,
+            transparent 13px
+        ),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.22), rgba(7, 25, 52, 0.85));
+    border: 1px solid rgba(186, 230, 253, 0.42);
+}
+
+.bldg-blue .f-side {
+    background-color: #0C4A6E;
+    background-image:
+        repeating-linear-gradient(
+            to right,
+            rgba(186, 230, 253, 0.18) 0px,
+            rgba(186, 230, 253, 0.18) 3px,
+            transparent 3px,
+            transparent 13px
+        ),
+        linear-gradient(to right, rgba(14, 165, 233, 0.18), rgba(5, 16, 36, 0.92));
+    border: 1px solid rgba(125, 211, 252, 0.34);
+}
+
+/* Variante 2: Edificio Hormigón/Blanco Arquitectónico (contraste limpio en dark mode) */
+.bldg-white .f-top {
+    background: linear-gradient(135deg, #F8FAFC 0%, #CBD5E1 100%);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    box-shadow: inset 0 0 0 5px rgba(148, 163, 184, 0.28);
+}
+
+.bldg-white .f-front {
+    background-color: #94A3B8;
+    background-image:
+        repeating-linear-gradient(
+            to bottom,
+            rgba(15, 23, 42, 0.32) 0px,
+            rgba(15, 23, 42, 0.32) 3px,
+            transparent 3px,
+            transparent 14px
+        ),
+        linear-gradient(to bottom, rgba(226, 232, 240, 0.35), rgba(15, 23, 42, 0.82));
+    border: 1px solid rgba(226, 232, 240, 0.45);
+}
+
+.bldg-white .f-side {
+    background-color: #475569;
+    background-image:
+        repeating-linear-gradient(
+            to right,
+            rgba(15, 23, 42, 0.38) 0px,
+            rgba(15, 23, 42, 0.38) 3px,
+            transparent 3px,
+            transparent 14px
+        ),
+        linear-gradient(to right, rgba(148, 163, 184, 0.25), rgba(10, 15, 28, 0.92));
+    border: 1px solid rgba(203, 213, 225, 0.3);
+}
+
+/* Velo de legibilidad: deja ver los edificios moviéndose sin saturar la interfaz */
+.city-veil {
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(circle at 50% 28%, rgba(6, 11, 20, 0.46) 0%, rgba(6, 11, 20, 0.78) 62%, rgba(5, 9, 17, 0.94) 100%),
+        linear-gradient(to bottom, rgba(6, 11, 20, 0.18) 0%, rgba(6, 11, 20, 0.76) 55%, rgba(6, 11, 20, 0.90) 100%);
+}
+
+/* ==========================================================================
+   TIPOGRAFÍA (Sin tocar los íconos nativos de Streamlit)
+   ========================================================================== */
+html, body, .stApp p, .stApp label, .stApp input, .stApp textarea, .stApp button {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.stApp h1, .stApp h2, .stApp h3, .hero-brand-title {
+    font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
+    letter-spacing: -0.025em;
+}
+
+code, pre, .stCode, [data-testid="stMetricValue"] {
+    font-family: 'JetBrains Mono', monospace !important;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   PORTADA DE ENTRADA COMPLETA (LOGO + NOMBRE GRANDE -> BAJAR AL PANEL)
+   ========================================================================== */
+@keyframes heroReveal {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes scrollBounce {
+    0%, 100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(6px);
+    }
+}
+
+@keyframes pulseLive {
+    0%, 100% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65);
+    }
+    50% {
+        box-shadow: 0 0 0 8px rgba(16, 185, 129, 0);
+    }
+}
+
+.obralab-landing {
+    min-height: 78vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 3.5rem 1.5rem 2.5rem;
+    margin-bottom: 2rem;
+    border-radius: var(--radius-lg);
+    background: linear-gradient(180deg, rgba(8, 14, 28, 0.42) 0%, rgba(8, 14, 28, 0.72) 100%);
+    border: 1px solid rgba(56, 189, 248, 0.22);
+    backdrop-filter: blur(6px);
+    animation: heroReveal 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.hero-logo-wrap {
+    width: 92px;
+    height: 92px;
+    border-radius: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(145deg, rgba(37, 99, 235, 0.26), rgba(14, 165, 233, 0.14));
+    border: 1px solid rgba(125, 211, 252, 0.45);
+    box-shadow: 0 20px 50px -15px rgba(56, 189, 248, 0.55);
+    margin-bottom: 1.5rem;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.hero-logo-wrap:hover {
+    transform: translateY(-4px) scale(1.03);
+    box-shadow: 0 26px 55px -12px rgba(56, 189, 248, 0.7);
+}
+
+.hero-kicker {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--cyan-blueprint);
+    margin-bottom: 0.75rem;
+}
+
+.hero-brand-title {
+    font-size: clamp(2.6rem, 6vw, 4.4rem);
+    font-weight: 700;
+    line-height: 1.05;
+    margin: 0;
+    background: linear-gradient(95deg, #FFFFFF 0%, #E0F2FE 55%, #38BDF8 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.hero-subtitle {
+    max-width: 680px;
+    margin: 1.1rem auto 0;
+    font-size: 1.08rem;
+    line-height: 1.6;
+    color: #CBD5E1;
+}
+
+.hero-pills {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.65rem;
+    margin-top: 1.6rem;
+}
+
+.hero-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.74rem;
+    font-weight: 600;
+    padding: 0.38rem 0.85rem;
+    border-radius: 999px;
+    background: rgba(11, 18, 34, 0.85);
+    border: 1px solid var(--border-soft);
+    color: #E2E8F0;
+}
+
+.hero-pill.cyber {
+    border-color: rgba(16, 185, 129, 0.48);
+    background: rgba(16, 185, 129, 0.14);
+    color: #6EE7B7;
+}
+
+.live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--cyber-green);
+    display: inline-block;
+    animation: pulseLive 2.2s infinite;
+}
+
+.hero-scroll-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin-top: 2.3rem;
+    padding: 0.75rem 1.6rem;
+    border-radius: 999px;
+    text-decoration: none !important;
+    font-weight: 600;
+    font-size: 0.92rem;
+    color: #FFFFFF !important;
+    background: linear-gradient(135deg, #2563EB 0%, #0284C7 100%);
+    border: 1px solid rgba(125, 211, 252, 0.5);
+    box-shadow: 0 12px 30px -10px rgba(37, 99, 235, 0.85);
+    transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease;
+}
+
+.hero-scroll-cta:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 18px 34px -8px rgba(56, 189, 248, 0.65);
+    filter: brightness(1.08);
+}
+
+.hero-scroll-arrow {
+    display: inline-block;
+    animation: scrollBounce 1.8s ease-in-out infinite;
+}
+
+.workspace-anchor {
+    display: block;
+    padding-top: 0.5rem;
+    margin-bottom: 0.75rem;
+}
+
+/* ==========================================================================
+   EFECTO FLOTANTE DE 5 SEGUNDOS EN LOS 3 ESCENARIOS
+   ========================================================================== */
+@keyframes floatScenario {
+    0%, 100% {
+        transform: translateY(0px);
+        box-shadow: 0 6px 18px -10px rgba(37, 99, 235, 0.35);
+    }
+    50% {
+        transform: translateY(-7px);
+        box-shadow: 0 18px 28px -10px rgba(56, 189, 248, 0.45);
+    }
+}
+
+div[data-testid="stElementContainer"]:has(.scenario-marker) {
+    height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden;
+}
+
+div[data-testid="stElementContainer"]:has(.scenario-marker) + div [data-testid="stColumn"]:nth-child(1) button,
+div[data-testid="stElementContainer"]:has(.scenario-marker) + div [data-testid="column"]:nth-child(1) button {
+    animation: floatScenario 5s ease-in-out 0s infinite;
+    border-color: rgba(56, 189, 248, 0.4) !important;
+    background: linear-gradient(145deg, rgba(11, 18, 34, 0.92), rgba(30, 58, 138, 0.34)) !important;
+}
+
+div[data-testid="stElementContainer"]:has(.scenario-marker) + div [data-testid="stColumn"]:nth-child(2) button,
+div[data-testid="stElementContainer"]:has(.scenario-marker) + div [data-testid="column"]:nth-child(2) button {
+    animation: floatScenario 5s ease-in-out 1.6s infinite;
+    border-color: rgba(245, 158, 11, 0.42) !important;
+    background: linear-gradient(145deg, rgba(11, 18, 34, 0.92), rgba(146, 64, 14, 0.28)) !important;
+}
+
+div[data-testid="stElementContainer"]:has(.scenario-marker) + div [data-testid="stColumn"]:nth-child(3) button,
+div[data-testid="stElementContainer"]:has(.scenario-marker) + div [data-testid="column"]:nth-child(3) button {
+    animation: floatScenario 5s ease-in-out 3.2s infinite;
+    border-color: rgba(239, 68, 68, 0.42) !important;
+    background: linear-gradient(145deg, rgba(11, 18, 34, 0.92), rgba(127, 29, 29, 0.3)) !important;
+}
+
+div[data-testid="stElementContainer"]:has(.scenario-marker) + div button:hover {
+    animation-play-state: paused !important;
+    transform: translateY(-4px) scale(1.015) !important;
+    border-color: var(--cyan-blueprint) !important;
+}
+
+/* ==========================================================================
+   PANEL OPERATIVO LIMPIO (GLASSMORPHISM, HOVER Y CONTRASTE ALTO)
+   ========================================================================== */
+section[data-testid="stSidebar"] {
+    background: rgba(7, 12, 24, 0.90) !important;
+    backdrop-filter: blur(16px);
+    border-right: 1px solid var(--border-soft);
+}
+
+.stTabs [data-baseweb="tab-list"] {
+    gap: 0.45rem;
+    background: rgba(11, 18, 34, 0.85);
+    backdrop-filter: blur(12px);
+    padding: 0.4rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-soft);
+}
+
+.stTabs [data-baseweb="tab"] {
+    border-radius: 10px;
+    padding: 0.55rem 1.15rem;
+    color: var(--text-muted);
+    font-weight: 600;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.stTabs [data-baseweb="tab"]:hover {
+    color: #FFFFFF;
+    background: rgba(56, 189, 248, 0.12);
+}
+
+.stTabs [aria-selected="true"] {
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.34), rgba(56, 189, 248, 0.2)) !important;
+    color: #FFFFFF !important;
+    border: 1px solid rgba(56, 189, 248, 0.42) !important;
+}
+
+.stTabs [data-baseweb="tab-highlight"] {
+    display: none;
+}
+
+/* Tarjetas KPI */
+div[data-testid="stMetric"] {
+    background: var(--bg-glass);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border-soft);
+    border-top: 2px solid rgba(56, 189, 248, 0.65);
+    border-radius: var(--radius-md);
+    padding: 1.1rem 1.25rem;
+    transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+                border-color 0.2s ease,
+                box-shadow 0.22s ease,
+                background-color 0.2s ease;
+}
+
+div[data-testid="stMetric"]:hover {
+    transform: translateY(-4px);
+    background: var(--bg-glass-hover);
+    border-color: var(--border-cyan);
+    box-shadow: 0 14px 28px -10px rgba(37, 99, 235, 0.45);
+}
+
+div[data-testid="stMetricLabel"] p {
+    color: var(--text-muted) !important;
+    font-size: 0.76rem !important;
+    font-weight: 600 !important;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+div[data-testid="stMetricValue"] {
+    font-size: 1.9rem !important;
+    font-weight: 700 !important;
+    color: #FFFFFF !important;
+}
+
+/* Botones */
+.stButton > button,
+.stLinkButton > a,
+.stDownloadButton > button {
+    border-radius: 10px !important;
+    font-weight: 600 !important;
+    border: 1px solid var(--border-soft) !important;
+    transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+                box-shadow 0.22s ease,
+                border-color 0.2s ease,
+                background-color 0.2s ease !important;
+}
+
+.stButton > button[kind="primary"],
+.stLinkButton > a[kind="primary"] {
+    background: linear-gradient(135deg, #2563EB 0%, #0284C7 100%) !important;
+    border: 1px solid rgba(125, 211, 252, 0.5) !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 8px 22px -6px rgba(37, 99, 235, 0.75);
+}
+
+.stButton > button[kind="primary"]:hover,
+.stLinkButton > a[kind="primary"]:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 28px -6px rgba(56, 189, 248, 0.6) !important;
+    filter: brightness(1.07);
+}
+
+.stButton > button[kind="secondary"],
+.stLinkButton > a[kind="secondary"],
+.stDownloadButton > button {
+    background: rgba(11, 18, 34, 0.88) !important;
+    color: #E2E8F0 !important;
+}
+
+.stButton > button[kind="secondary"]:hover,
+.stLinkButton > a[kind="secondary"]:hover,
+.stDownloadButton > button:hover {
+    transform: translateY(-2px);
+    border-color: var(--border-cyan) !important;
+    background: rgba(23, 36, 64, 0.96) !important;
+    box-shadow: 0 10px 22px -10px rgba(56, 189, 248, 0.38);
+}
+
+/* Contenedores, Expanders, Inputs y Alertas */
+div[data-testid="stVerticalBlockBorderWrapper"] {
+    background: var(--bg-glass);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border-soft) !important;
+    border-radius: var(--radius-md) !important;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+div[data-testid="stVerticalBlockBorderWrapper"]:hover {
+    border-color: rgba(56, 189, 248, 0.38) !important;
+    box-shadow: 0 10px 26px -14px rgba(37, 99, 235, 0.45);
+}
+
+div[data-testid="stExpander"] {
+    background: rgba(11, 18, 34, 0.78);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-md);
+    transition: border-color 0.2s ease;
+}
+
+div[data-testid="stExpander"]:hover {
+    border-color: rgba(56, 189, 248, 0.42);
+}
+
+textarea, input[type="text"], input[type="number"] {
+    background-color: rgba(6, 11, 20, 0.88) !important;
+    border: 1px solid var(--border-soft) !important;
+    border-radius: 10px !important;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease !important;
+}
+
+textarea:focus, input[type="text"]:focus, input[type="number"]:focus {
+    border-color: var(--cyan-blueprint) !important;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18) !important;
+}
+
+section[data-testid="stFileUploaderDropzone"] {
+    background: rgba(11, 18, 34, 0.68);
+    border: 1px dashed rgba(56, 189, 248, 0.42);
+    border-radius: var(--radius-md);
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+section[data-testid="stFileUploaderDropzone"]:hover {
+    border-color: var(--cyan-blueprint);
+    background: rgba(37, 99, 235, 0.12);
+}
+
+div[data-testid="stAlert"] {
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-soft);
+    backdrop-filter: blur(10px);
+}
+
+pre {
+    background: rgba(5, 9, 17, 0.94) !important;
+    border: 1px solid rgba(56, 189, 248, 0.24) !important;
+    border-left: 3px solid var(--cyan-blueprint) !important;
+    border-radius: 10px !important;
+}
+
+footer {
+    visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bldg,
+    .hero-scroll-arrow,
+    .live-dot,
+    div[data-testid="stElementContainer"]:has(.scenario-marker) + div button {
+        animation: none !important;
+    }
+}
