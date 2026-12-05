@@ -1,11 +1,11 @@
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 
 :root {
     --bg-deep: #060B14;
-    --bg-glass: rgba(11, 18, 34, 0.82);
-    --bg-glass-hover: rgba(17, 27, 50, 0.94);
+    --bg-glass: rgba(10, 17, 32, 0.82);
+    --bg-glass-hover: rgba(16, 26, 48, 0.94);
     --border-soft: rgba(148, 163, 184, 0.16);
-    --border-cyan: rgba(56, 189, 248, 0.45);
+    --border-cyan: rgba(56, 189, 248, 0.48);
     --blue-primary: #2563EB;
     --cyan-blueprint: #38BDF8;
     --cyber-green: #10B981;
@@ -14,18 +14,22 @@
     --text-main: #F8FAFC;
     --text-muted: #94A3B8;
     --radius-md: 14px;
-    --radius-lg: 20px;
+    --radius-lg: 18px;
 }
 
 html {
     scroll-behavior: smooth;
 }
 
-/* ==========================================================================
-   BASE TRANSPARENTE PARA MOSTRAR EL SKYLINE ISOMÉTRICO DETRÁS
-   ========================================================================== */
-html, body, .stApp {
+html, body {
     background-color: var(--bg-deep) !important;
+    color: var(--text-main);
+}
+
+/* Stacking context limpio para que los edificios queden detrás de todo */
+.stApp {
+    background: transparent !important;
+    isolation: isolate;
     color: var(--text-main);
 }
 
@@ -35,36 +39,44 @@ html, body, .stApp {
     background: transparent !important;
 }
 
-/* NO usar transform en .block-container para no romper position: fixed */
+/* Sin transform aquí para no romper position: fixed del fondo */
 .block-container {
     position: relative;
     z-index: 1;
     max-width: 1180px;
-    padding-top: 1.5rem;
+    padding-top: 1.25rem;
     padding-bottom: 4rem;
 }
 
 /* ==========================================================================
-   FONDO ANIMADO 3D: EDIFICIOS ISOMÉTRICOS QUE CRECEN Y SE ACHICAN (CSS PURO)
+   FONDO PANTALLA COMPLETA: EDIFICIOS 3D QUE CRECEN Y SE ACHICAN (CSS PURO)
    ========================================================================== */
 .obralab-city-bg {
     position: fixed;
     inset: 0;
+    width: 100vw;
+    height: 100vh;
     z-index: -1;
     pointer-events: none;
     overflow: hidden;
-    background: radial-gradient(circle at 50% 24%, #0E1F3D 0%, #070D19 64%, #04070E 100%);
+    background: linear-gradient(160deg, #091428 0%, #060B14 58%, #04070E 100%);
 }
 
-/* Mantener opacity: 1 aquí para que preserve-3d no se aplane en Chrome/Edge */
+/* Escenario amplio escalado para cubrir 100% en desktop y vertical 1024x1920 */
 .iso-city-stage {
     position: absolute;
     top: 50%;
-    left: 52%;
-    width: 980px;
-    height: 980px;
-    transform: translate(-50%, -44%) rotateX(58deg) rotateZ(-45deg);
+    left: 50%;
+    width: 1560px;
+    height: 1560px;
+    transform: translate(-50%, -48%) scale(1.28) rotateX(58deg) rotateZ(-45deg);
     transform-style: preserve-3d;
+}
+
+@media (max-aspect-ratio: 3/4) {
+    .iso-city-stage {
+        transform: translate(-50%, -48%) scale(1.65) rotateX(58deg) rotateZ(-45deg);
+    }
 }
 
 .bldg {
@@ -74,11 +86,11 @@ html, body, .stApp {
     width: var(--w);
     height: var(--d);
     transform-style: preserve-3d;
-    animation: buildingBreath var(--dur) ease-in-out var(--delay) infinite alternate;
+    animation: buildingGrowShrink var(--dur) ease-in-out var(--delay) infinite alternate;
     will-change: transform;
 }
 
-@keyframes buildingBreath {
+@keyframes buildingGrowShrink {
     0% {
         transform: translateZ(var(--z-min));
     }
@@ -93,13 +105,11 @@ html, body, .stApp {
     backface-visibility: hidden;
 }
 
-/* Techo del edificio */
 .bldg .f-top {
     inset: 0;
     transform: translateZ(var(--h));
 }
 
-/* Fachada frontal-izquierda (altura = --h hacia +Z) */
 .bldg .f-front {
     top: 100%;
     left: 0;
@@ -109,7 +119,6 @@ html, body, .stApp {
     transform: rotateX(90deg);
 }
 
-/* Fachada frontal-derecha (ancho = --h hacia +Z) */
 .bldg .f-side {
     top: 0;
     left: 100%;
@@ -119,94 +128,131 @@ html, body, .stApp {
     transform: rotateY(-90deg);
 }
 
-/* Variante 1: Edificio Blueprint Azul (como los volúmenes azules del video) */
+/* Torres Azul Blueprint */
 .bldg-blue .f-top {
-    background: linear-gradient(135deg, #38BDF8 0%, #0284C7 100%);
-    border: 1px solid rgba(224, 242, 254, 0.65);
-    box-shadow: inset 0 0 0 5px rgba(2, 132, 199, 0.45);
+    background: linear-gradient(135deg, #38BDF8 0%, #1D4ED8 100%);
+    border: 1px solid rgba(224, 242, 254, 0.55);
+    box-shadow: inset 0 0 0 5px rgba(30, 64, 175, 0.45);
 }
 
 .bldg-blue .f-front {
-    background-color: #0369A1;
+    background-color: #1E3A8A;
     background-image:
         repeating-linear-gradient(
             to bottom,
-            rgba(186, 230, 253, 0.24) 0px,
-            rgba(186, 230, 253, 0.24) 3px,
+            rgba(186, 230, 253, 0.22) 0px,
+            rgba(186, 230, 253, 0.22) 3px,
             transparent 3px,
-            transparent 13px
+            transparent 14px
         ),
-        linear-gradient(to bottom, rgba(56, 189, 248, 0.22), rgba(7, 25, 52, 0.85));
-    border: 1px solid rgba(186, 230, 253, 0.42);
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.24), rgba(6, 14, 32, 0.9));
+    border: 1px solid rgba(147, 197, 253, 0.36);
 }
 
 .bldg-blue .f-side {
-    background-color: #0C4A6E;
+    background-color: #0F2557;
     background-image:
         repeating-linear-gradient(
             to right,
-            rgba(186, 230, 253, 0.18) 0px,
-            rgba(186, 230, 253, 0.18) 3px,
+            rgba(186, 230, 253, 0.16) 0px,
+            rgba(186, 230, 253, 0.16) 3px,
             transparent 3px,
-            transparent 13px
+            transparent 14px
         ),
-        linear-gradient(to right, rgba(14, 165, 233, 0.18), rgba(5, 16, 36, 0.92));
-    border: 1px solid rgba(125, 211, 252, 0.34);
+        linear-gradient(to right, rgba(37, 99, 235, 0.18), rgba(4, 10, 24, 0.94));
+    border: 1px solid rgba(125, 211, 252, 0.28);
 }
 
-/* Variante 2: Edificio Hormigón/Blanco Arquitectónico (contraste limpio en dark mode) */
-.bldg-white .f-top {
-    background: linear-gradient(135deg, #F8FAFC 0%, #CBD5E1 100%);
-    border: 1px solid rgba(255, 255, 255, 0.8);
-    box-shadow: inset 0 0 0 5px rgba(148, 163, 184, 0.28);
+/* Torres Obsidiana / Acero */
+.bldg-steel .f-top {
+    background: linear-gradient(135deg, #334155 0%, #1E293B 100%);
+    border: 1px solid rgba(148, 163, 184, 0.4);
+    box-shadow: inset 0 0 0 5px rgba(15, 23, 42, 0.55);
 }
 
-.bldg-white .f-front {
-    background-color: #94A3B8;
+.bldg-steel .f-front {
+    background-color: #1E293B;
     background-image:
         repeating-linear-gradient(
             to bottom,
-            rgba(15, 23, 42, 0.32) 0px,
-            rgba(15, 23, 42, 0.32) 3px,
+            rgba(148, 163, 184, 0.2) 0px,
+            rgba(148, 163, 184, 0.2) 3px,
             transparent 3px,
             transparent 14px
         ),
-        linear-gradient(to bottom, rgba(226, 232, 240, 0.35), rgba(15, 23, 42, 0.82));
-    border: 1px solid rgba(226, 232, 240, 0.45);
+        linear-gradient(to bottom, rgba(71, 85, 105, 0.35), rgba(7, 11, 20, 0.94));
+    border: 1px solid rgba(148, 163, 184, 0.25);
 }
 
-.bldg-white .f-side {
-    background-color: #475569;
+.bldg-steel .f-side {
+    background-color: #0F172A;
     background-image:
         repeating-linear-gradient(
             to right,
-            rgba(15, 23, 42, 0.38) 0px,
-            rgba(15, 23, 42, 0.38) 3px,
+            rgba(148, 163, 184, 0.14) 0px,
+            rgba(148, 163, 184, 0.14) 3px,
             transparent 3px,
             transparent 14px
         ),
-        linear-gradient(to right, rgba(148, 163, 184, 0.25), rgba(10, 15, 28, 0.92));
-    border: 1px solid rgba(203, 213, 225, 0.3);
+        linear-gradient(to right, rgba(51, 65, 85, 0.25), rgba(4, 7, 14, 0.96));
+    border: 1px solid rgba(148, 163, 184, 0.18);
 }
 
-/* Velo de legibilidad: deja ver los edificios moviéndose sin saturar la interfaz */
+/* Torres Acento Ámbar / Ciber (discretas) */
+.bldg-amber .f-top {
+    background: linear-gradient(135deg, #F59E0B 0%, #B45309 100%);
+    border: 1px solid rgba(254, 243, 199, 0.55);
+}
+
+.bldg-amber .f-front {
+    background-color: #78350F;
+    background-image:
+        repeating-linear-gradient(
+            to bottom,
+            rgba(253, 230, 138, 0.22) 0px,
+            rgba(253, 230, 138, 0.22) 3px,
+            transparent 3px,
+            transparent 14px
+        ),
+        linear-gradient(to bottom, rgba(245, 158, 11, 0.22), rgba(9, 13, 22, 0.92));
+    border: 1px solid rgba(251, 191, 36, 0.35);
+}
+
+.bldg-amber .f-side {
+    background-color: #451A03;
+    background-image:
+        repeating-linear-gradient(
+            to right,
+            rgba(253, 230, 138, 0.15) 0px,
+            rgba(253, 230, 138, 0.15) 3px,
+            transparent 3px,
+            transparent 14px
+        ),
+        linear-gradient(to right, rgba(217, 119, 6, 0.16), rgba(5, 9, 17, 0.95));
+    border: 1px solid rgba(245, 158, 11, 0.24);
+}
+
+/* Velo oscuro sutil para contraste sin opacar los edificios */
 .city-veil {
     position: absolute;
     inset: 0;
-    background:
-        radial-gradient(circle at 50% 28%, rgba(6, 11, 20, 0.46) 0%, rgba(6, 11, 20, 0.78) 62%, rgba(5, 9, 17, 0.94) 100%),
-        linear-gradient(to bottom, rgba(6, 11, 20, 0.18) 0%, rgba(6, 11, 20, 0.76) 55%, rgba(6, 11, 20, 0.90) 100%);
+    background: linear-gradient(
+        to bottom,
+        rgba(6, 11, 20, 0.42) 0%,
+        rgba(6, 11, 20, 0.68) 48%,
+        rgba(6, 11, 20, 0.88) 100%
+    );
 }
 
 /* ==========================================================================
-   TIPOGRAFÍA (Sin tocar los íconos nativos de Streamlit)
+   TIPOGRAFÍA GENERAL (Sin romper Material Icons de Streamlit)
    ========================================================================== */
 html, body, .stApp p, .stApp label, .stApp input, .stApp textarea, .stApp button {
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
-.stApp h1, .stApp h2, .stApp h3, .hero-brand-title {
-    font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
+.stApp h1, .stApp h2, .stApp h3 {
+    font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
     letter-spacing: -0.025em;
 }
 
@@ -216,168 +262,316 @@ code, pre, .stCode, [data-testid="stMetricValue"] {
 }
 
 /* ==========================================================================
-   PORTADA DE ENTRADA COMPLETA (LOGO + NOMBRE GRANDE -> BAJAR AL PANEL)
+   PORTADA HERO CENTRADA (SIN EDIFICIO CENTRAL, SIN LÍNEAS REDONDAS)
    ========================================================================== */
-@keyframes heroReveal {
-    from {
-        opacity: 0;
-        transform: translateY(18px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-@keyframes scrollBounce {
-    0%, 100% {
-        transform: translateY(0);
-    }
-    50% {
-        transform: translateY(6px);
-    }
-}
-
-@keyframes pulseLive {
-    0%, 100% {
-        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65);
-    }
-    50% {
-        box-shadow: 0 0 0 8px rgba(16, 185, 129, 0);
-    }
-}
-
-.obralab-landing {
-    min-height: 78vh;
+.obralab-hero-stage {
+    position: relative;
+    min-height: 84vh;
+    width: 100%;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 3.5rem 1.5rem 2.5rem;
-    margin-bottom: 2rem;
+    justify-content: space-between;
+    padding: 1.5rem 2rem 2.25rem;
+    margin-bottom: 2.2rem;
     border-radius: var(--radius-lg);
-    background: linear-gradient(180deg, rgba(8, 14, 28, 0.42) 0%, rgba(8, 14, 28, 0.72) 100%);
-    border: 1px solid rgba(56, 189, 248, 0.22);
+    background: linear-gradient(180deg, rgba(8, 14, 28, 0.45) 0%, rgba(8, 14, 28, 0.72) 100%);
+    border: 1px solid rgba(56, 189, 248, 0.2);
     backdrop-filter: blur(6px);
-    animation: heroReveal 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+    box-sizing: border-box;
 }
 
-.hero-logo-wrap {
-    width: 92px;
-    height: 92px;
-    border-radius: 24px;
+/* Barra superior minimalista */
+.hero-topbar {
+    width: 100%;
     display: flex;
     align-items: center;
-    justify-content: center;
-    background: linear-gradient(145deg, rgba(37, 99, 235, 0.26), rgba(14, 165, 233, 0.14));
-    border: 1px solid rgba(125, 211, 252, 0.45);
-    box-shadow: 0 20px 50px -15px rgba(56, 189, 248, 0.55);
-    margin-bottom: 1.5rem;
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14);
 }
 
-.hero-logo-wrap:hover {
-    transform: translateY(-4px) scale(1.03);
-    box-shadow: 0 26px 55px -12px rgba(56, 189, 248, 0.7);
+.hero-brand-mini {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    font-size: 0.96rem;
+    letter-spacing: -0.02em;
+    color: #F8FAFC;
 }
 
-.hero-kicker {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.78rem;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--cyan-blueprint);
-    margin-bottom: 0.75rem;
-}
-
-.hero-brand-title {
-    font-size: clamp(2.6rem, 6vw, 4.4rem);
-    font-weight: 700;
-    line-height: 1.05;
-    margin: 0;
-    background: linear-gradient(95deg, #FFFFFF 0%, #E0F2FE 55%, #38BDF8 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-}
-
-.hero-subtitle {
-    max-width: 680px;
-    margin: 1.1rem auto 0;
-    font-size: 1.08rem;
-    line-height: 1.6;
-    color: #CBD5E1;
-}
-
-.hero-pills {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.65rem;
-    margin-top: 1.6rem;
-}
-
-.hero-pill {
+.hero-bot-chip {
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.74rem;
-    font-weight: 600;
     padding: 0.38rem 0.85rem;
-    border-radius: 999px;
-    background: rgba(11, 18, 34, 0.85);
-    border: 1px solid var(--border-soft);
-    color: #E2E8F0;
+    border-radius: 10px;
+    text-decoration: none !important;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #E2E8F0 !important;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
 }
 
-.hero-pill.cyber {
-    border-color: rgba(16, 185, 129, 0.48);
-    background: rgba(16, 185, 129, 0.14);
-    color: #6EE7B7;
+.hero-bot-chip:hover {
+    transform: translateY(-2px);
+    border-color: var(--cyan-blueprint);
+    background: rgba(30, 58, 138, 0.45);
 }
 
 .live-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
+    width: 7px;
+    height: 7px;
+    border-radius: 2px;
     background: var(--cyber-green);
     display: inline-block;
     animation: pulseLive 2.2s infinite;
 }
 
-.hero-scroll-cta {
+@keyframes pulseLive {
+    0%, 100% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6);
+    }
+    50% {
+        box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
+    }
+}
+
+/* Centro geométrico estricto */
+.hero-center {
+    width: 100%;
+    max-width: 760px;
+    margin: auto;
+    padding: 2.5rem 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+
+.hero-logo-mark {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(145deg, rgba(37, 99, 235, 0.28), rgba(15, 23, 42, 0.85));
+    border: 1px solid rgba(125, 211, 252, 0.45);
+    box-shadow: 0 14px 32px -12px rgba(56, 189, 248, 0.55);
+    margin-bottom: 1.35rem;
+    animation: logoFloat 4.6s ease-in-out infinite;
+}
+
+@keyframes logoFloat {
+    0%, 100% {
+        transform: translateY(0px);
+    }
+    50% {
+        transform: translateY(-6px);
+    }
+}
+
+.hero-kicker {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.74rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--cyan-blueprint);
+    margin-bottom: 0.7rem;
+}
+
+/* ==========================================================================
+   TIPOGRAFÍA "ObraLab": CENTRADA CON GAP + MOVIMIENTO Y COLOR AL SCROLLEAR
+   ========================================================================== */
+.obralab-wordmark {
+    display: inline-flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0.015em;
+    margin: 0 auto;
+    padding: 0.15rem 0;
+    font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
+    font-size: clamp(3.1rem, 8vw, 5.4rem);
+    font-weight: 600;
+    line-height: 1.05;
+    animation: wordmarkEntrance 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes wordmarkEntrance {
+    from {
+        opacity: 0;
+        filter: blur(8px);
+        transform: translateY(14px);
+    }
+    to {
+        opacity: 1;
+        filter: blur(0);
+        transform: translateY(0);
+    }
+}
+
+.obralab-wordmark .ol-char {
+    display: inline-block;
+    color: #F8FAFC;
+    background: linear-gradient(110deg, #FFFFFF 0%, #BAE6FD 48%, #38BDF8 100%);
+    background-size: 220% auto;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    transition: transform 0.25s ease;
+    will-change: transform, background-position, filter;
+}
+
+.obralab-wordmark .ol-char.accent-lab {
+    font-weight: 700;
+    background: linear-gradient(110deg, #7DD3FC 0%, #38BDF8 50%, #10B981 100%);
+    background-size: 220% auto;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+/* Movimiento y cambio de color vinculados al SCROLL del mouse (solo en ObraLab) */
+@keyframes obraScrollWave {
+    0% {
+        transform: translateY(0px) scale(1);
+        background-position: 0% 50%;
+        filter: drop-shadow(0 0 0 rgba(56, 189, 248, 0));
+    }
+    45% {
+        transform: translateY(calc(-12px + (var(--i) * 2.2px))) scale(1.04);
+        background-position: 100% 50%;
+        filter: drop-shadow(0 6px 18px rgba(56, 189, 248, 0.45));
+    }
+    100% {
+        transform: translateY(calc(-20px + (var(--i) * 3.5px))) scale(0.96);
+        background-position: 200% 50%;
+        filter: drop-shadow(0 8px 22px rgba(16, 185, 129, 0.5));
+    }
+}
+
+@keyframes obraScrollSpread {
+    0% {
+        gap: 0.015em;
+    }
+    55% {
+        gap: 0.075em;
+    }
+    100% {
+        gap: 0.12em;
+    }
+}
+
+@supports (animation-timeline: view()) {
+    .obralab-wordmark {
+        animation: obraScrollSpread linear both;
+        animation-timeline: view();
+        animation-range: exit -15% exit 85%;
+    }
+
+    .obralab-wordmark .ol-char {
+        animation: obraScrollWave linear both;
+        animation-timeline: view();
+        animation-range: exit -15% exit 85%;
+    }
+}
+
+.hero-subtitle {
+    max-width: 620px;
+    margin: 1.05rem auto 0;
+    font-size: 1.04rem;
+    line-height: 1.62;
+    color: #CBD5E1;
+}
+
+.hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.85rem;
+    margin-top: 2rem;
+}
+
+.hero-btn-primary {
     display: inline-flex;
     align-items: center;
     gap: 0.55rem;
-    margin-top: 2.3rem;
-    padding: 0.75rem 1.6rem;
-    border-radius: 999px;
+    padding: 0.78rem 1.65rem;
+    border-radius: 10px;
     text-decoration: none !important;
     font-weight: 600;
     font-size: 0.92rem;
     color: #FFFFFF !important;
     background: linear-gradient(135deg, #2563EB 0%, #0284C7 100%);
-    border: 1px solid rgba(125, 211, 252, 0.5);
-    box-shadow: 0 12px 30px -10px rgba(37, 99, 235, 0.85);
-    transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease;
+    border: 1px solid rgba(125, 211, 252, 0.52);
+    box-shadow: 0 10px 26px -8px rgba(37, 99, 235, 0.85);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
 }
 
-.hero-scroll-cta:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 18px 34px -8px rgba(56, 189, 248, 0.65);
-    filter: brightness(1.08);
+.hero-btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 16px 32px -8px rgba(56, 189, 248, 0.65);
+    filter: brightness(1.07);
 }
 
-.hero-scroll-arrow {
+.hero-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.78rem 1.35rem;
+    border-radius: 10px;
+    text-decoration: none !important;
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: #E2E8F0 !important;
+    background: rgba(15, 23, 42, 0.82);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.hero-btn-secondary:hover {
+    transform: translateY(-2px);
+    border-color: var(--cyan-blueprint);
+    background: rgba(30, 41, 59, 0.92);
+}
+
+.hero-arrow {
     display: inline-block;
-    animation: scrollBounce 1.8s ease-in-out infinite;
+    animation: arrowNudge 1.8s ease-in-out infinite;
+}
+
+@keyframes arrowNudge {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(4px); }
+}
+
+.hero-footer-strip {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid rgba(148, 163, 184, 0.14);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.73rem;
+    color: var(--text-muted);
+}
+
+.hero-footer-strip span strong {
+    color: #E2E8F0;
 }
 
 .workspace-anchor {
     display: block;
     padding-top: 0.5rem;
-    margin-bottom: 0.75rem;
+    margin-bottom: 0.65rem;
 }
 
 /* ==========================================================================
@@ -404,22 +598,22 @@ div[data-testid="stElementContainer"]:has(.scenario-marker) {
 div[data-testid="stElementContainer"]:has(.scenario-marker) + div [data-testid="stColumn"]:nth-child(1) button,
 div[data-testid="stElementContainer"]:has(.scenario-marker) + div [data-testid="column"]:nth-child(1) button {
     animation: floatScenario 5s ease-in-out 0s infinite;
-    border-color: rgba(56, 189, 248, 0.4) !important;
-    background: linear-gradient(145deg, rgba(11, 18, 34, 0.92), rgba(30, 58, 138, 0.34)) !important;
+    border-color: rgba(56, 189, 248, 0.42) !important;
+    background: linear-gradient(145deg, rgba(10, 17, 32, 0.92), rgba(30, 58, 138, 0.34)) !important;
 }
 
 div[data-testid="stElementContainer"]:has(.scenario-marker) + div [data-testid="stColumn"]:nth-child(2) button,
 div[data-testid="stElementContainer"]:has(.scenario-marker) + div [data-testid="column"]:nth-child(2) button {
     animation: floatScenario 5s ease-in-out 1.6s infinite;
     border-color: rgba(245, 158, 11, 0.42) !important;
-    background: linear-gradient(145deg, rgba(11, 18, 34, 0.92), rgba(146, 64, 14, 0.28)) !important;
+    background: linear-gradient(145deg, rgba(10, 17, 32, 0.92), rgba(146, 64, 14, 0.28)) !important;
 }
 
 div[data-testid="stElementContainer"]:has(.scenario-marker) + div [data-testid="stColumn"]:nth-child(3) button,
 div[data-testid="stElementContainer"]:has(.scenario-marker) + div [data-testid="column"]:nth-child(3) button {
     animation: floatScenario 5s ease-in-out 3.2s infinite;
     border-color: rgba(239, 68, 68, 0.42) !important;
-    background: linear-gradient(145deg, rgba(11, 18, 34, 0.92), rgba(127, 29, 29, 0.3)) !important;
+    background: linear-gradient(145deg, rgba(10, 17, 32, 0.92), rgba(127, 29, 29, 0.3)) !important;
 }
 
 div[data-testid="stElementContainer"]:has(.scenario-marker) + div button:hover {
@@ -429,17 +623,17 @@ div[data-testid="stElementContainer"]:has(.scenario-marker) + div button:hover {
 }
 
 /* ==========================================================================
-   PANEL OPERATIVO LIMPIO (GLASSMORPHISM, HOVER Y CONTRASTE ALTO)
+   PANEL OPERATIVO STREAMLIT (SIDEBAR, TABS, KPIS, BOTONES, INPUTS)
    ========================================================================== */
 section[data-testid="stSidebar"] {
-    background: rgba(7, 12, 24, 0.90) !important;
+    background: rgba(7, 12, 24, 0.92) !important;
     backdrop-filter: blur(16px);
     border-right: 1px solid var(--border-soft);
 }
 
 .stTabs [data-baseweb="tab-list"] {
     gap: 0.45rem;
-    background: rgba(11, 18, 34, 0.85);
+    background: rgba(10, 17, 32, 0.86);
     backdrop-filter: blur(12px);
     padding: 0.4rem;
     border-radius: var(--radius-md);
@@ -476,7 +670,7 @@ div[data-testid="stMetric"] {
     border: 1px solid var(--border-soft);
     border-top: 2px solid rgba(56, 189, 248, 0.65);
     border-radius: var(--radius-md);
-    padding: 1.1rem 1.25rem;
+    padding: 1.05rem 1.2rem;
     transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
                 border-color 0.2s ease,
                 box-shadow 0.22s ease,
@@ -499,7 +693,7 @@ div[data-testid="stMetricLabel"] p {
 }
 
 div[data-testid="stMetricValue"] {
-    font-size: 1.9rem !important;
+    font-size: 1.88rem !important;
     font-weight: 700 !important;
     color: #FFFFFF !important;
 }
@@ -535,7 +729,7 @@ div[data-testid="stMetricValue"] {
 .stButton > button[kind="secondary"],
 .stLinkButton > a[kind="secondary"],
 .stDownloadButton > button {
-    background: rgba(11, 18, 34, 0.88) !important;
+    background: rgba(10, 17, 32, 0.88) !important;
     color: #E2E8F0 !important;
 }
 
@@ -563,7 +757,7 @@ div[data-testid="stVerticalBlockBorderWrapper"]:hover {
 }
 
 div[data-testid="stExpander"] {
-    background: rgba(11, 18, 34, 0.78);
+    background: rgba(10, 17, 32, 0.8);
     backdrop-filter: blur(10px);
     border: 1px solid var(--border-soft);
     border-radius: var(--radius-md);
@@ -587,7 +781,7 @@ textarea:focus, input[type="text"]:focus, input[type="number"]:focus {
 }
 
 section[data-testid="stFileUploaderDropzone"] {
-    background: rgba(11, 18, 34, 0.68);
+    background: rgba(10, 17, 32, 0.68);
     border: 1px dashed rgba(56, 189, 248, 0.42);
     border-radius: var(--radius-md);
     transition: border-color 0.2s ease, background-color 0.2s ease;
@@ -617,8 +811,11 @@ footer {
 
 @media (prefers-reduced-motion: reduce) {
     .bldg,
-    .hero-scroll-arrow,
+    .hero-logo-mark,
+    .hero-arrow,
     .live-dot,
+    .obralab-wordmark,
+    .obralab-wordmark .ol-char,
     div[data-testid="stElementContainer"]:has(.scenario-marker) + div button {
         animation: none !important;
     }

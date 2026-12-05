@@ -48,7 +48,7 @@ def obtener_secreto(nombre: str) -> str:
         pass
     return os.getenv(nombre, "")
 
-
+from ui_theme import inject_theme, render_landing_hero
 st.set_page_config(
     page_title="ObraLab Guard | Centro de Decisiones de Obra",
     page_icon="🏗️",
