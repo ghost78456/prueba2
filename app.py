@@ -9,11 +9,11 @@ import json
 import os
 import urllib.parse
 from datetime import date, datetime, timezone
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Dict, List, Set
 
 import pandas as pd
 import streamlit as st
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 
 from ai_auditor import dispatch_telegram_alert, extraer_restricciones_ia
 from cyber_shield import (
@@ -78,16 +78,9 @@ def generar_certificado_sintetico_png() -> bytes:
     img = Image.new("RGB", (920, 520), color="#F8FAFC")
     draw = ImageDraw.Draw(img)
 
-    try:
-        font_title = ImageFont.load_default(size=24)
-        font_sub = ImageFont.load_default(size=18)
-        font_body = ImageFont.load_default(size=17)
-    except TypeError:
-        font_title = font_sub = font_body = ImageFont.load_default()
-
     draw.rectangle([(0, 0), (920, 86)], fill="#0F172A")
-    draw.text((28, 18), "LABORATORIO SINTETICO DE MATERIALES — DEMO CONSTRUTHON 2026", fill="#F8FAFC", font=font_title)
-    draw.text((28, 52), "Ensayo de Humedad y Absorcion de Agregado Fino (Manual MTC R.D. 18-2016-MTC/14)", fill="#93C5FD", font=font_sub)
+    draw.text((28, 18), "LABORATORIO SINTETICO DE MATERIALES — DEMO CONSTRUTHON 2026", fill="#F8FAFC")
+    draw.text((28, 52), "Ensayo de Humedad y Absorcion de Agregado Fino (Manual MTC R.D. 18-2016-MTC/14)", fill="#93C5FD")
 
     draw.rectangle([(24, 108), (896, 492)], outline="#CBD5E1", width=2)
     lineas = [
@@ -101,8 +94,8 @@ def generar_certificado_sintetico_png() -> bytes:
     ]
     y = 132
     for label, val, color in lineas:
-        draw.text((44, y), label, fill="#475569", font=font_sub)
-        draw.text((260, y), val, fill=color, font=font_body)
+        draw.text((44, y), label, fill="#475569")
+        draw.text((260, y), val, fill=color)
         y += 48
 
     draw.rectangle([(44, 430), (876, 474)], fill="#FEF2F2", outline="#EF4444", width=2)
@@ -110,7 +103,6 @@ def generar_certificado_sintetico_png() -> bytes:
         (60, 443),
         "ALERTA DE PRUEBA: Certificado incompleto — requiere retencion preventiva y validacion humana.",
         fill="#991B1B",
-        font=font_body,
     )
 
     buf = io.BytesIO()
@@ -157,7 +149,6 @@ st.set_page_config(
 
 inject_theme()
 
-# Estado inicial
 defaults: Dict[str, Any] = {
     "scenario": "obra",
     "texto_ice": TEXTO_DEMO_OBRA.strip(),
@@ -220,7 +211,7 @@ with st.sidebar:
         )
 
     st.caption(
-        "Regla de ALERTAS (0 < holgura ≤ 3 d, supuesto editable): "
+        "Regla de ALERTAS (0 ≤ holgura ≤ 3 d, supuesto editable): "
         "días de riesgo = max(0, 2 − holgura) × 0.5."
     )
     st.markdown("---")
@@ -229,13 +220,12 @@ with st.sidebar:
         + ("Clave Gemini configurada" if api_key_gemini else "Sin clave Gemini (solo ejemplo)")
     )
 
-# Recuadro "Pruébalo en 30 segundos" visible arriba antes del hero animado
 with st.expander("Pruébalo en 30 segundos (3 pasos simples — Eje 5)", expanded=True):
     st.markdown(
         """
 1. **Elige un escenario o certificado de prueba** (Escenario 01, 02 o certificado a 1 clic) y pulsa **`Analizar y priorizar con IA + RAG`**.
-2. **Corrige fechas o categorías en la tabla** antes del cálculo determinista; luego marca las acciones aprobadas y descarga tu **Excel (.csv)** o **Acta (.json)**.
-3. **Prueba seguridad e integridad:** ejecuta el **Escenario 03** para ver la 1.ª barrera **OWASP LLM01**, o sella el acta con **SHA-256 + QR** y verifica su integridad en la pestaña **2. Escudo Ciber y QR**.
+2. **Corrige fechas o categorías en la tabla** antes del cálculo determinista; luego marca las acciones aprobadas y descarga tu **Excel (.csv)** o sella el acta con **SHA-256 + QR**.
+3. **Prueba seguridad e integridad:** ejecuta el **Escenario 03** para ver la 1.ª barrera **OWASP LLM01**, o sella el acta con **SHA-256 + QR**, descarga el **JSON** y verifica su integridad en la pestaña **2. Escudo Ciber y QR**.
 """
     )
 
@@ -564,7 +554,6 @@ with tab1:
             if intentos and not es_modo_simple:
                 st.caption("Intentos de modelo: " + "  →  ".join(intentos))
 
-            # Paso 1: Validación humana editable ANTES del cálculo determinista
             with st.container(border=True):
                 st.subheader(
                     "Paso 1: Revisa y corrige fechas o categorías antes de calcular"
@@ -640,7 +629,6 @@ with tab1:
             kpis = eval_ice["kpis"]
             rep_seg = st.session_state["rep_seguridad"]
 
-            # 4 KPIs ejecutivos (el cálculo no lo hace la IA)
             k1, k2, k3, k4 = st.columns(4)
             k1.metric(
                 "Plan liberable proyectado (proxy de PPC)",
@@ -732,7 +720,7 @@ with tab1:
                             fuente_txt = item.get("norma_fuente") or frag["fuente"]
                             sec_txt = item.get("norma_seccion") or frag["seccion"]
                             st.info(
-                                f"**Resumen normativo ({item.get('norma_id') or frag['id']}):** "
+                                f"**Respaldo normativo ({item.get('norma_id') or frag['id']}):** "
                                 f"{fuente_txt} — {sec_txt}\n\n"
                                 + (frag["contenido"] if frag else "")
                                 + "\n\n*Resumen curado de fuente oficial: verificar texto íntegro en el enlace.*"
@@ -824,31 +812,7 @@ with tab1:
             )
             csv_excel_bytes = df_excel.to_csv(index=False).encode("utf-8-sig")
 
-            fuente_datos_actual = "RESPALDO" if st.session_state.get("es_respaldo") else "EN_VIVO"
-            modelo_actual = str(st.session_state.get("modelo_usado") or "SIN_MODELO")
-            dossier_actual = {
-                "fuente_datos": fuente_datos_actual,
-                "modelo": modelo_actual,
-                "proxy_ppc_proyectado_pct": kpis["ppc_proyectado"],
-                "proxy_ppc_recuperable_pct": impacto["ppc_recuperable"],
-                "exposicion_economica_soles_supuesto": kpis["exposicion_economica_soles"],
-                "restricciones_criticas": kpis["criticas"],
-                "acciones_aprobadas": [
-                    {
-                        "actividad": it["actividad"],
-                        "categoria": it["categoria"],
-                        "fecha_limite": it["fecha_limite_gestion"],
-                        "holgura_dias": it["holgura"],
-                        "riesgo_soles_supuesto": it["costo_riesgo_soles"],
-                        "accion": rfi_edits.get(it["id"], it["borrador_accion"]),
-                    }
-                    for it in seleccionados
-                ],
-                "issued_at": datetime.now(timezone.utc).isoformat(),
-            }
-            json_acta_bytes = json.dumps(dossier_actual, indent=2, ensure_ascii=False).encode("utf-8")
-
-            a1, a2, a3, a4, a5 = st.columns(5)
+            a1, a2, a3, a4 = st.columns(4)
             if a1.button("Despachar Telegram", use_container_width=True):
                 st.session_state["ultimo_despacho"] = dispatch_telegram_alert(chat_id_input, alerta_texto, telegram_token)
 
@@ -862,28 +826,43 @@ with tab1:
                 use_container_width=True,
             )
 
-            a4.download_button(
-                "Exportar Acta (.json)",
-                data=json_acta_bytes,
-                file_name=f"Acta_ObraLab_{date.today().strftime('%Y%m%d')}.json",
-                mime="application/json",
-                use_container_width=True,
-            )
-
-            if a5.button("Sellar SHA-256 + QR", use_container_width=True):
-                sha_hash = compute_sha256(dossier_actual)
+            if a4.button("Sellar SHA-256 + QR", use_container_width=True):
+                fuente_datos_actual = "RESPALDO" if st.session_state.get("es_respaldo") else "EN_VIVO"
+                modelo_actual = str(st.session_state.get("modelo_usado") or "SIN_MODELO")
+                dossier_sellado = {
+                    "fuente_datos": fuente_datos_actual,
+                    "modelo": modelo_actual,
+                    "proxy_ppc_proyectado_pct": kpis["ppc_proyectado"],
+                    "proxy_ppc_recuperable_pct": impacto["ppc_recuperable"],
+                    "exposicion_economica_soles_supuesto": kpis["exposicion_economica_soles"],
+                    "restricciones_criticas": kpis["criticas"],
+                    "acciones_aprobadas": [
+                        {
+                            "actividad": it["actividad"],
+                            "categoria": it["categoria"],
+                            "fecha_limite": it["fecha_limite_gestion"],
+                            "holgura_dias": it["holgura"],
+                            "riesgo_soles_supuesto": it["costo_riesgo_soles"],
+                            "accion": rfi_edits.get(it["id"], it["borrador_accion"]),
+                        }
+                        for it in seleccionados
+                    ],
+                    "issued_at": datetime.now(timezone.utc).isoformat(),
+                }
+                sha_hash = compute_sha256(dossier_sellado)
+                json_congelado = json.dumps(dossier_sellado, indent=2, ensure_ascii=False)
                 qr_bytes = generate_qr_png_bytes(
                     {
                         "sistema": "ObraLab-Guard",
                         "fuente_datos": fuente_datos_actual,
                         "modelo": modelo_actual,
                         "sha256": sha_hash,
-                        "fecha": dossier_actual["issued_at"],
+                        "fecha": dossier_sellado["issued_at"],
                     }
                 )
                 st.session_state["sealed_acta"] = {
-                    "dossier": dossier_actual,
-                    "json_str": json.dumps(dossier_actual, indent=2, ensure_ascii=False),
+                    "dossier": dossier_sellado,
+                    "json_str": json_congelado,
                     "hash": sha_hash,
                     "qr": qr_bytes,
                 }
@@ -929,6 +908,13 @@ with tab2:
             f"Origen registrado en el acta: fuente_datos = `{sealed['dossier'].get('fuente_datos')}` · "
             f"modelo = `{sealed['dossier'].get('modelo')}`"
         )
+        # Descarga exactamente el JSON congelado al momento de sellar (evita desincronización de issued_at)
+        vc2.download_button(
+            "Descargar acta sellada (.json)",
+            data=sealed["json_str"],
+            file_name="Acta_sellada.json",
+            mime="application/json",
+        )
 
         st.markdown("---")
         st.markdown("**Verificar pegando JSON + Hash SHA-256**")
@@ -944,7 +930,7 @@ with tab2:
                 doc_parseado = json.loads(json_pegar)
                 hash_calculado = compute_sha256(doc_parseado)
                 if hash_calculado == hash_pegar.strip().lower():
-                    st.success("ÍNTegro: el hash SHA-256 coincide con el JSON ingresado.")
+                    st.success("ÍNTEGRO: el hash SHA-256 coincide con el JSON ingresado.")
                 else:
                     st.error(f"ALTERADO: el hash no coincide. Calculado: {hash_calculado}")
             except Exception as exc:
@@ -1012,7 +998,7 @@ with tab3:
             st.markdown(
                 """
 - **Costo de referencia:** ~US$ 0.004 por análisis típico (estimación; no incluye tokens de razonamiento; tokens reales mostrados vía `usage_metadata`).
-- **Piloto en 1 obra (2 semanas):** Semana 1 de línea base real (tiempos y PPC) vs. Semana 2 usando la app y `@ObraLab_bot` para validar tiempos y sobrecostos reales.
+- **Piloto en 1 obra (2 semanas):** Semana 1 de línea base real (tiempos y proxy de PPC) vs. Semana 2 usando la app y `@ObraLab_bot` para validar tiempos y sobrecostos reales.
 """
             )
 

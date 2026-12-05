@@ -1,0 +1,10 @@
+[33mf094ce3[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m Refuerza defensa anti-inyeccion con escape XML, aclara DLP solo texto y limite 10MB, precisa costo estimado y agrega 7 pruebas unitarias
+[33m867ac0d[m Corrige StreamlitWidgetAlreadyInstantiatedError con callback on_click e integra semaforo de estado IA
+[33m1b49a4b[m Valida fechas/categorias editables antes de calcular, agrega telemetria usage_metadata, aviso claro de respaldo, rate-limit Telegram y declaracion Art. 6.6
+[33mb61b07f[m Agrega simulador de decision humana, comparativa Eje 5, certificado sintetico multimodal y tests unitarios
+[33m6aa8e92[m Alinea ObraLab Guard al Eje 5, rota errores 429, corrige DLP y actualiza README
+[33m515f9ed[m Hero a pantalla completa sin cortes y elimina etiqueta Control VDC
+[33mc445b1e[m Actualiza diseno ObraLab (hero ampliado, tabs centrados, canvas isometrico y ajustes finales)
+[33meb2b302[m Corrige geometria 3D de edificios, quita caja del hero y afina portada ObraLab
+[33m8879131[m Separa CSS, tema config.toml, ui_theme con edificios 3D full-screen y portada centrada ObraLab
+[33m0df0e78[m Integra portada landing, skyline 3D isometrico, escenarios flotantes y correcciones en app.py

@@ -171,55 +171,66 @@ def enviar_seguro(chat_id: int, texto: str, token: str = "") -> None:
 
 def procesar_mensaje_msg(msg: Dict[str, Any], token: str, gemini_key: str) -> None:
     chat_id = msg["chat"]["id"]
-    texto = (msg.get("text") or msg.get("caption") or "").strip()
-    tiene_media_campo = bool(msg.get("photo") or msg.get("document"))
+    try:
+        texto = (msg.get("text") or msg.get("caption") or "").strip()
+        tiene_media_campo = bool(msg.get("photo") or msg.get("document"))
 
-    if texto.startswith("/start"):
-        enviar_seguro(
-            chat_id,
-            "Hola. Soy el canal movil complementario de ObraLab Guard.\n"
-            "Envia un reporte de obra, una foto de prueba o un PDF tecnico (<= 10 MB).\n"
-            "Nota: el DLP redacta solo texto; las fotos y PDFs no se redactan (usa solo datos sinteticos).\n"
-            f"Limite: {MAX_CONSULTAS_POR_MINUTO} consultas por minuto por chat.",
-            token=token,
+        if texto.startswith("/start"):
+            enviar_seguro(
+                chat_id,
+                "Hola. Soy el canal movil complementario de ObraLab Guard.\n"
+                "Envia un reporte de obra, una foto de prueba o un PDF tecnico (<= 10 MB).\n"
+                "Nota: el DLP redacta solo texto; las fotos y PDFs no se redactan (usa solo datos sinteticos).\n"
+                f"Limite: {MAX_CONSULTAS_POR_MINUTO} consultas por minuto por chat.",
+                token=token,
+            )
+            return
+
+        file_bytes, file_mime, file_name, motivo_rechazo = (None, None, "", None)
+        if tiene_media_campo:
+            file_bytes, file_mime, file_name, motivo_rechazo = descargar_adjunto_valido(msg, token=token)
+
+        # Si no hay texto válido ni adjunto válido, no llamamos a Gemini
+        if not texto and not file_bytes:
+            if motivo_rechazo:
+                enviar_seguro(chat_id, f"Adjunto no procesado: {motivo_rechazo}", token=token)
+            return
+
+        permitido, espera_seg = verificar_limite_chat(chat_id)
+        if not permitido:
+            enviar_seguro(
+                chat_id,
+                f"Limite alcanzado ({MAX_CONSULTAS_POR_MINUTO} consultas/min por chat). Intenta en {espera_seg}s.",
+                token=token,
+            )
+            return
+
+        enviar_seguro(chat_id, "Procesando con DLP en texto y resumenes normativos...", token=token)
+
+        if not texto and file_bytes:
+            texto = "Analiza esta evidencia tecnica de obra adjunta y reporta hallazgos o posibles incumplimientos."
+
+        print(f"Chat {chat_id} | texto={len(texto)} chars | adjunto={file_name or 'ninguno'}")
+        resultado = extraer_restricciones_ia(
+            texto_crudo=texto,
+            api_key=gemini_key,
+            fecha_hoy=date.today(),
+            uploaded_bytes=file_bytes,
+            uploaded_mime=file_mime,
+            uploaded_name=file_name,
         )
-        return
-
-    file_bytes, file_mime, file_name, motivo_rechazo = (None, None, "", None)
-    if tiene_media_campo:
-        file_bytes, file_mime, file_name, motivo_rechazo = descargar_adjunto_valido(msg, token=token)
-
-    # Si no hay texto válido ni adjunto válido, no llamamos a Gemini
-    if not texto and not file_bytes:
-        if motivo_rechazo:
-            enviar_seguro(chat_id, f"Adjunto no procesado: {motivo_rechazo}", token=token)
-        return
-
-    permitido, espera_seg = verificar_limite_chat(chat_id)
-    if not permitido:
-        enviar_seguro(
-            chat_id,
-            f"Limite alcanzado ({MAX_CONSULTAS_POR_MINUTO} consultas/min por chat). Intenta en {espera_seg}s.",
-            token=token,
-        )
-        return
-
-    enviar_seguro(chat_id, "Procesando con DLP en texto y resumenes normativos...", token=token)
-
-    if not texto and file_bytes:
-        texto = "Analiza esta evidencia tecnica de obra adjunta y reporta hallazgos o posibles incumplimientos."
-
-    print(f"Chat {chat_id} | texto={len(texto)} chars | adjunto={file_name or 'ninguno'}")
-    resultado = extraer_restricciones_ia(
-        texto_crudo=texto,
-        api_key=gemini_key,
-        fecha_hoy=date.today(),
-        uploaded_bytes=file_bytes,
-        uploaded_mime=file_mime,
-        uploaded_name=file_name,
-    )
-    respuesta = formatear_respuesta(resultado)
-    enviar_seguro(chat_id, respuesta, token=token)
+        respuesta = formatear_respuesta(resultado)
+        enviar_seguro(chat_id, respuesta, token=token)
+    except Exception as exc:
+        print(f"Error en hilo (chat {chat_id}): {exc}")
+        try:
+            enviar_seguro(
+                chat_id,
+                "Error temporal al procesar tu mensaje. Intenta nuevamente en unos segundos.",
+                token=token,
+            )
+        except Exception:
+            pass
 
 
 def iniciar_bot() -> None:

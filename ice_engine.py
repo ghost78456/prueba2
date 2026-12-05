@@ -245,7 +245,7 @@ def build_ice_markdown(
 ) -> str:
     kpis = eval_result["kpis"]
     md = f"# Acta y Agenda Priorizada de Sesión ICE - {fecha_hoy.strftime('%Y-%m-%d')}\n\n"
-    md += f"- **PPC Proyectado:** {kpis['ppc_proyectado']}%\n"
+    md += f"- **Proxy de PPC proyectado:** {kpis['ppc_proyectado']}%\n"
     md += f"- **Restricciones Críticas:** {kpis['criticas']}\n"
     md += f"- **Exposición Económica Estimada:** S/ {kpis['exposicion_economica_soles']:,}\n\n"
 

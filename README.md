@@ -6,11 +6,11 @@ Eje 5 — Uso excesivo de la IA (*"Usar la IA sin perder el criterio profesional
 ## 2. Problema, Solución y Producto
 - **Problema:** los reportes de campo llegan dispersos (WhatsApp, correos, fotos, PDFs); si se pegan sin control en chats de IA genéricos, se exponen datos sensibles en texto, se pueden arrastrar errores de fecha/categoría o intentos de manipulación y se pierde trazabilidad de decisiones.
 - **Solución:** flujo con herramientas y compuerta humana (`DLP en texto` → `RAG solo lectura` → `extracción IA` → `edición humana` → `cálculo determinista en Python` → `exportación/despacho/sello SHA-256`). El cálculo no lo hace la IA.
-- **Producto:** app web en Streamlit Cloud (`Vista Simple` y `Vista Auditoría Técnica`) con exportación Excel (`.csv`) segura, acta `.json`, verificador SHA-256 + QR, y canal complementario `@ObraLab_bot` en Telegram (límite de 5 consultas/min por chat, en hilos).
+- **Producto:** app web en Streamlit Cloud (`Vista Simple` y `Vista Auditoría Técnica`) con exportación Excel (`.csv`) segura, descarga de acta sellada `.json`, verificador JSON + hash SHA-256 + QR, y canal complementario `@ObraLab_bot` en Telegram (en hilos, con validación de adjuntos y límite de 5 consultas/min por chat).
 
 ## 3. Cómo probarlo en 1 minuto
-- **App web:** https://prueba2git-dem5gsbpohpuufw76tsxum.streamlit.app/
-- **Pasos:** (1) elige Escenario 01, 02 o certificado a 1 clic y pulsa *Analizar y priorizar con IA + RAG*; (2) edita una fecha o categoría en la tabla y observa el recálculo determinista; (3) prueba Escenario 03 (1.ª barrera OWASP LLM01) o sella el acta con *SHA-256 + QR* y verifica en la pestaña 2.
+- **App web:** `[URL_DEL_REPO_NUEVO]`
+- **Pasos:** (1) elige Escenario 01, 02 o certificado a 1 clic y pulsa *Analizar y priorizar con IA + RAG*; (2) edita una fecha o categoría en la tabla y observa el recálculo determinista; (3) prueba Escenario 03 (1.ª barrera OWASP LLM01) o sella el acta con *SHA-256 + QR*, descarga `Acta_sellada.json` y verifica su integridad en la pestaña 2.
 - **Bot de campo:** `@ObraLab_bot` en Telegram (canal complementario; envía texto o documentos sintéticos).
 
 ## 4. Dónde se usa IA y dónde no
@@ -24,12 +24,12 @@ Eje 5 — Uso excesivo de la IA (*"Usar la IA sin perder el criterio profesional
 
 ## 6. Viabilidad, costos y piloto
 - **Costo de referencia:** ~US$ 0.004 por análisis típico (estimación; no incluye tokens de razonamiento; tokens reales mostrados vía `usage_metadata`).
-- **Supuestos editables:** costo diario por frente parado (supuesto inicial `S/ 2,400/día`; Escenario 01 muestra el resultado del cálculo bajo los parámetros configurados, no una referencia externa) y regla de alertas `max(0, 2 - holgura) * 0.5`.
-- **Piloto (2 semanas en 1 obra):** Semana 1 de línea base (tiempos manuales y plan liberable real) frente a Semana 2 con la app y `@ObraLab_bot` para validar tiempos y sobrecostos reales.
+- **Supuestos editables:** costo diario por frente parado (supuesto inicial `S/ 2,400/día`; Escenario 01 muestra el resultado del cálculo bajo los parámetros configurados, no una referencia externa) y regla de alertas `0 ≤ holgura ≤ 3` con `max(0, 2 - holgura) * 0.5`.
+- **Piloto (2 semanas en 1 obra):** Semana 1 de línea base (tiempos manuales y proxy de PPC real) frente a Semana 2 con la app y `@ObraLab_bot` para validar tiempos y sobrecostos reales.
 
 ## 7. Componentes previos vs. hoy
-- **Previos (base de práctica):** estructura inicial de `ICE-Pilot` / repositorio `prueba2` (patrones base de DLP, cálculo inicial de holguras, estructura RAG y conexión básica de Telegram), más librerías abiertas (`streamlit`, `google-genai`, `pydantic`, `pandas`, `qrcode`, `pillow`).
-- **Trabajado el sábado 5 de diciembre de 2026:** alineación al Eje 5, `Vista Simple` / `Vista Auditoría Técnica`, edición humana previa al cálculo, rotación por códigos de error (`\b429\b`, `\b503\b`, etc.), tope por sesión (6 análisis), bot en hilos con rate-limit (5/min), exportación Excel segura, acta `.json` + verificador JSON/hash con `fuente_datos` y `modelo`, y 10 pruebas unitarias. Ver historial en `git log` (commit de referencia antes de este: `f094ce3`).
+- **Previos (base de práctica):** estructura inicial de `ICE-Pilot` / repositorio previo (patrones base de DLP, cálculo inicial de holguras, estructura RAG y conexión básica de Telegram), más librerías abiertas (`streamlit`, `google-genai`, `pydantic`, `pandas`, `qrcode`, `pillow`). Commit inicial en este repositorio: `[HASH_BASE_PREVIA]`.
+- **Trabajado el sábado 5 de diciembre de 2026:** alineación al Eje 5, `Vista Simple` / `Vista Auditoría Técnica`, edición humana previa al cálculo, rotación por códigos de error (`\b429\b`, `\b503\b`, etc.), tope por sesión (6 análisis), bot en hilos con rate-limit (5/min) y manejo de errores por hilo, exportación Excel segura, acta `.json` + verificador JSON/hash con `fuente_datos` y `modelo`, y pruebas unitarias en `tests/`.
 
 ## 8. Datos sintéticos y fuentes públicas
 - Todos los reportes, certificados y datos de prueba son **100 % sintéticos** (sin secretos en el repo).

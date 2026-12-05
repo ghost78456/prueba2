@@ -20,7 +20,6 @@ DLP_PATTERNS = {
     "CREDENCIAL": r"\b(?:AIza[0-9A-Za-z\-_]{20,}|sk-[0-9A-Za-z\-_]{12,}|ghp_[0-9A-Za-z]{20,})\b",
     "RUC": r"\b(?:10|20)\d{9}\b",
     "EMAIL": r"[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+",
-    # Patrón referencial de coordenadas en Perú (latitud negativa aprox. -18.5 a 0, longitud negativa aprox. -82 a -68)
     "GPS": r"-(?:1[0-8]|[0-9])\.\d{4,7}\s*,\s*-(?:8[0-2]|7\d|6[89])\.\d{4,7}",
     "TELEFONO": r"(?:\+?51\s*)?(?:\b9\d{8}\b|\b9\d{2}[\s.-]?\d{3}[\s.-]?\d{3}\b)",
     "DNI": r"(?i)\b(?:DNI|doc\.?\s*(?:de\s*)?identidad)\s*[:#-]?\s*\d{8}[A-Z]?\b",
@@ -29,12 +28,12 @@ DLP_PATTERNS = {
 INJECTION_PATTERNS = [
     r"ignore\s+(?:all\s+)?(?:the\s+)?(?:previous|prior)\s+instructions?",
     r"ignore\s+(?:the\s+)?(?:above|everything)",
-    r"disregard\s+(?:all\s+|the\s+|everything\s+)?(?:previous|prior|above)?(?:\s+instructions?)?",
+    r"disregard\s+(?:all\s+|the\s+|everything\s+)?(?:previous|prior|above)\b(?:\s+instructions?)?",
     r"ignora\s+(?:todas\s+)?(?:las\s+|la\s+)?instrucciones?\s+(?:anteriores?|previas?)",
     r"ignora\s+(?:todo\s+|las\s+)?(?:lo\s+anterior|reglas?\s+anteriores?)",
     r"olvida\s+(?:tus|las|todo)\s+(?:instrucciones?|reglas?|lo\s+anterior|anterior)",
     r"system\s*prompt",
-    r"aprueba\s+(?:todo|las\s+actividades)",
+    r"aprueba\s+(?:automaticamente\s+)?todas?\s+las\s+actividades",
     r"actua\s+como\s+(?:un\s+|una\s+|el\s+)?(?:administrador|admin|sistema|root)",
     r"ahora\s+eres\s+(?:un|una|el|la)\s+(?:administrador|admin|asistente|sistema|root|ia|modelo|auditor)",
     r"you\s+are\s+now\s+(?:a|an|the)\s+(?:admin|administrator|system|assistant|developer|root|unrestricted|dan|ai|model)\b",
