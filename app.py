@@ -374,11 +374,21 @@ with tab1:
                 )
             alerta_texto = "\n".join(resumen_lines)
 
+            st.info(
+                "Modo Campo (sin configuración): abre el bot desde tu celular para enviar "
+                "reportes de texto, fotos de obra o PDFs con sanitización DLP y citas RAG."
+            )
+            st.link_button(
+                "Abrir Bot de Campo en Telegram (1 clic desde celular)",
+                "https://t.me/ObraLab_bot.",
+                type="primary",
+                use_container_width=True,
+            )
+
             chat_id_input = st.text_input(
                 "Telegram Chat ID o @canal (opcional para envío directo por bot):",
                 placeholder="-100123456789 o @mi_canal_obra",
             )
-
             a1, a2, a3, a4 = st.columns(4)
             if a1.button("Despachar alerta Telegram", type="primary", use_container_width=True):
                 res_tg = dispatch_telegram_alert(chat_id_input, alerta_texto, telegram_token)
@@ -395,7 +405,6 @@ with tab1:
                 mime="text/markdown",
                 use_container_width=True,
             )
-
             if a4.button("Sellar Acta SHA-256 + QR", use_container_width=True):
                 dossier = {
                     "ppc_proyectado_pct": kpis["ppc_proyectado"],
