@@ -1,401 +1,1116 @@
 """
-Capa visual fiel a previsualizaci_n_obralab_guard_ui_ux.html para Streamlit Cloud:
-- Carga assets/styles.css
-- Inyecta el <canvas> exacto de edificios isométricos 2D (Obsidiana + Cobalto + Ámbar) en pantalla completa
-- Inyecta el efecto de scroll en la tipografía ObraLab + navegación suave hacia las pestañas
-- Renderiza la portada abierta (navbar + emblema + ObraLab + botones + pie 3 columnas con @ObraLab_bot)
+Tema visual ObraLab 3D y Accesible para Streamlit (Archivo Completo).
+
+Incluye:
+- Paleta oficial ObraLab (#070B12, #0A101C, #3B82F6, #F1F5F9 + acentos ámbar).
+- Motor de partículas 3D a pantalla completa de laptop con personaje constructor
+  SIN rostro en movimiento activo (flotación, giro 3D y saludo continuo),
+  morfosis en Torre BIM con Grúa y Esfera Geodésica Normativa al hacer scroll.
+- Controles de accesibilidad para adultos mayores (A+ tamaño de letra y Calma).
+- Secciones editoriales limpias sin cajas pesadas sobre el fondo 3D.
+- Animación de flujo ramificado con alineación 1:1 exacta (curvas neón + esferas
+  de energía viajando entre nodos) para st.status() y render_ai_thinking_pipeline().
 """
 
-from pathlib import Path
+from __future__ import annotations
+
 import streamlit as st
 import streamlit.components.v1 as components
 
 
-_LOGO_SVG_NAV = (
-    '<svg class="ol-brand-svg" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
-    '<defs><linearGradient id="olNavGrad" x1="4" y1="3" x2="32" y2="33" gradientUnits="userSpaceOnUse">'
-    '<stop offset="0%" stop-color="#60A5FA"/><stop offset="100%" stop-color="#2563EB"/>'
-    '</linearGradient></defs>'
-    '<path d="M18 2.5L31 9.5V22.5L18 33.5L5 22.5V9.5L18 2.5Z" fill="#0A101D" stroke="url(#olNavGrad)" stroke-width="2.2" stroke-linejoin="round"/>'
-    '<path d="M13 11.5V23H23.5" stroke="#F8FAFC" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'
-    '<path d="M18.5 11.5H23.5V16.5" stroke="#60A5FA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
-    '<circle cx="24" cy="11" r="2.2" fill="#F59E0B"/>'
-    '</svg>'
-)
+OBRALAB_CSS = """
+@import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
-_LOGO_SVG_BADGE = (
-    '<svg width="20" height="20" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
-    '<path d="M18 2.5L31 9.5V22.5L18 33.5L5 22.5V9.5L18 2.5Z" fill="#0A101D" stroke="#60A5FA" stroke-width="2.4" stroke-linejoin="round"/>'
-    '<path d="M13 11.5V23H23.5" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'
-    '<circle cx="24" cy="11" r="2.4" fill="#F59E0B"/>'
-    '</svg>'
-)
+:root {
+    --bg-void: #070B12;
+    --bg-surface: rgba(10, 16, 28, 0.86);
+    --bg-surface-alt: rgba(13, 21, 38, 0.90);
+    --bg-elevated: #0F172A;
+    --bg-sidebar: rgba(8, 13, 22, 0.97);
 
-_RUNTIME_SCRIPT = r"""
+    --border-subtle: rgba(241, 245, 249, 0.10);
+    --border-strong: rgba(241, 245, 249, 0.22);
+    --border-blue: rgba(59, 130, 246, 0.56);
+    --border-amber: rgba(245, 158, 11, 0.52);
+
+    --primary-deep: #2563EB;
+    --primary: #3B82F6;
+    --primary-bright: #60A5FA;
+    --sky-soft: #BAE6FD;
+    --amber: #F59E0B;
+    --gold-soft: #FDE68A;
+    --emerald: #34D399;
+    --rose: #FB7185;
+
+    --text-primary: #E8EEF7;
+    --text-secondary: #B9C7DA;
+    --text-muted: #8FA1B8;
+
+    --font-scale: 1;
+    --radius-sm: 12px;
+    --radius-md: 18px;
+    --radius-lg: 24px;
+    --content-max: min(96vw, 1680px);
+}
+
+body.ol-large-text { --font-scale: 1.15; }
+
+html, body, .stApp {
+    background-color: var(--bg-void) !important;
+    color: var(--text-primary) !important;
+    font-family: 'Atkinson Hyperlegible', 'Plus Jakarta Sans', system-ui, sans-serif !important;
+    -webkit-font-smoothing: antialiased;
+}
+
+section[data-testid="stMain"] .block-container,
+[data-testid="stMainBlockContainer"] {
+    position: relative;
+    z-index: 2;
+    max-width: var(--content-max) !important;
+    width: 100% !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    padding-top: 1.25rem !important;
+    padding-left: clamp(1.5rem, 4vw, 4rem) !important;
+    padding-right: clamp(1.5rem, 4vw, 4rem) !important;
+    padding-bottom: 5.5rem !important;
+}
+
+.stApp p, .stApp li {
+    font-size: calc(1.05rem * var(--font-scale));
+    line-height: 1.72;
+    letter-spacing: 0.008em;
+    color: var(--text-secondary);
+}
+
+.stApp label, .stApp [data-testid="stWidgetLabel"] p {
+    font-size: calc(1.02rem * var(--font-scale)) !important;
+    font-weight: 700 !important;
+    color: var(--text-primary) !important;
+}
+
+.stApp h1, .stApp h2, .stApp h3, .stApp h4 {
+    font-family: 'Plus Jakarta Sans', 'Atkinson Hyperlegible', system-ui, sans-serif;
+    font-weight: 600;
+    color: var(--text-primary) !important;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+}
+
+/* Canvas 3D fijo de fondo */
+#ol-3d-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 0;
+    pointer-events: none;
+}
+
+#ol-3d-veil {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: radial-gradient(ellipse 88% 80% at 50% 50%, rgba(7, 11, 18, 0.02) 0%, rgba(7, 11, 18, 0.34) 76%, rgba(7, 11, 18, 0.80) 100%);
+}
+
+/* Barra superior y botones de accesibilidad */
+.ol-navbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.55rem 1.05rem;
+    border-radius: 16px;
+    background: rgba(10, 16, 28, 0.78);
+    backdrop-filter: blur(18px);
+    border: 1px solid var(--border-subtle);
+    margin-bottom: 1.2rem;
+}
+
+.ol-brand-name {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 1.12rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+}
+
+.ol-brand-name span { color: var(--primary-bright); }
+
+.ol-tool-btn {
+    background: rgba(15, 23, 42, 0.84);
+    color: var(--text-primary);
+    border: 1px solid var(--border-subtle);
+    border-radius: 999px;
+    padding: 0.4rem 0.85rem;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.25s ease;
+}
+
+.ol-tool-btn:hover {
+    border-color: var(--border-blue);
+    background: rgba(59, 130, 246, 0.16);
+}
+
+.ol-tool-btn.is-on {
+    background: rgba(59, 130, 246, 0.28);
+    border-color: var(--primary-bright);
+    color: #FFFFFF;
+}
+
+/* Portada Split a pantalla completa de laptop */
+@keyframes olTitleFloat {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-7px); }
+}
+
+@keyframes olGradFlow {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+.obralab-hero-section {
+    position: relative;
+    min-height: 88svh;
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(340px, 44%) 1fr;
+    align-items: center;
+    gap: clamp(1.5rem, 3vw, 3.5rem);
+    padding: 1.2rem 0 2rem;
+}
+
+.ol-hero-left { position: relative; z-index: 3; }
+
+.obralab-scroll-title {
+    display: inline-flex;
+    align-items: baseline;
+    margin: 0 0 1.2rem 0;
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    font-size: clamp(4.1rem, 7vw, 6.6rem);
+    font-weight: 800;
+    line-height: 1.02;
+    letter-spacing: -0.04em;
+    filter: drop-shadow(0 14px 32px rgba(59, 130, 246, 0.28));
+    animation: olTitleFloat 5.5s ease-in-out infinite;
+}
+
+body.ol-calm .obralab-scroll-title { animation: none; }
+
+.obralab-scroll-title .ol-ch {
+    display: inline-block;
+    transition: transform 0.25s ease, filter 0.25s ease;
+}
+
+.obralab-scroll-title .ol-ch:hover {
+    transform: translateY(-8px) scale(1.06);
+    filter: brightness(1.2);
+}
+
+.obralab-scroll-title .ol-obra {
+    background: linear-gradient(120deg, #F8FAFC 0%, #DBEAFE 38%, #93C5FD 70%, #F8FAFC 100%);
+    background-size: 240% 240%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: olGradFlow 7s ease infinite;
+}
+
+.obralab-scroll-title .ol-lab {
+    background: linear-gradient(120deg, #60A5FA 0%, #38BDF8 35%, #FDE68A 68%, #3B82F6 100%);
+    background-size: 260% 260%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: olGradFlow 6s ease infinite;
+}
+
+.ol-hero-subtitle {
+    max-width: 470px;
+    font-family: 'Plus Jakarta Sans', 'Atkinson Hyperlegible', sans-serif;
+    font-size: calc(1.16rem * var(--font-scale));
+    font-weight: 400;
+    line-height: 1.62;
+    color: var(--text-secondary);
+    margin: 0 0 1.8rem 0;
+    text-shadow: 0 2px 18px rgba(7, 11, 18, 0.96);
+}
+
+.ol-hero-subtitle strong { color: #F1F5F9; font-weight: 600; }
+
+.ol-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.9rem;
+    margin-bottom: 1.8rem;
+}
+
+.ol-cta {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.82rem 1.45rem;
+    border-radius: 14px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    text-decoration: none !important;
+    overflow: hidden;
+    transition: transform 0.25s ease, box-shadow 0.28s ease, border-color 0.25s ease;
+}
+
+.ol-cta-primary {
+    color: #FFFFFF !important;
+    background: linear-gradient(135deg, #2563EB 0%, #3B82F6 55%, #0EA5E9 100%);
+    border: 1px solid rgba(147, 197, 253, 0.55);
+    box-shadow: 0 12px 30px -10px rgba(59, 130, 246, 0.72);
+}
+
+.ol-cta-primary:hover {
+    transform: translateY(-3px) scale(1.02);
+    box-shadow: 0 18px 38px -10px rgba(59, 130, 246, 0.92);
+}
+
+.ol-cta-secondary {
+    color: var(--gold-soft) !important;
+    background: rgba(15, 23, 42, 0.78);
+    border: 1px solid rgba(245, 158, 11, 0.44);
+}
+
+.ol-cta-secondary:hover {
+    transform: translateY(-3px) scale(1.02);
+    background: rgba(245, 158, 11, 0.16);
+    border-color: var(--amber);
+}
+
+/* Capítulos alternados sin cuadros pesados: texto flotante sobre el fondo 3D */
+.ol-story-chapter {
+    min-height: 86svh;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: clamp(2rem, 5vw, 5.5rem);
+    padding: 4rem 0;
+}
+
+.ol-story-chapter.is-right .ol-story-card { grid-column: 2; }
+.ol-story-chapter.is-left .ol-story-card { grid-column: 1; }
+
+.ol-story-card {
+    max-width: 580px;
+    padding: 1.2rem 0 1.2rem clamp(1.25rem, 2.2vw, 2rem);
+    border-radius: 0;
+    background: radial-gradient(ellipse 95% 88% at 45% 50%, rgba(7, 11, 18, 0.62) 0%, rgba(7, 11, 18, 0.18) 65%, transparent 100%);
+    border: none;
+    border-left: 2px solid rgba(59, 130, 246, 0.45);
+    box-shadow: none;
+    transition: border-color 0.3s ease;
+}
+
+.ol-story-card.is-amber { border-left-color: rgba(245, 158, 11, 0.48); }
+.ol-story-card:hover { border-left-color: var(--primary-bright); }
+.ol-story-card.is-amber:hover { border-left-color: var(--amber); }
+
+.ol-story-kicker {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: var(--primary-bright);
+    margin-bottom: 0.8rem;
+    text-shadow: 0 2px 14px rgba(7, 11, 18, 0.95);
+}
+
+.ol-story-card.is-amber .ol-story-kicker { color: var(--gold-soft); }
+
+.ol-story-title {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: clamp(1.9rem, 3.1vw, 2.75rem);
+    font-weight: 600;
+    line-height: 1.16;
+    letter-spacing: -0.03em;
+    color: #F1F5F9;
+    margin-bottom: 1.05rem;
+    text-shadow: 0 4px 24px rgba(7, 11, 18, 0.95);
+}
+
+.ol-story-title .ol-hl-soft {
+    background: linear-gradient(120deg, #93C5FD 0%, #BAE6FD 55%, #FDE68A 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-weight: 700;
+}
+
+.ol-story-text {
+    font-size: calc(1.05rem * var(--font-scale));
+    line-height: 1.74;
+    color: var(--text-secondary);
+    margin-bottom: 1.45rem;
+    text-shadow: 0 2px 18px rgba(7, 11, 18, 0.96);
+}
+
+.ol-pillar-grid { display: flex; flex-direction: column; gap: 0.25rem; }
+
+.ol-pillar-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.9rem;
+    padding: 0.8rem 0.7rem;
+    border-radius: 12px;
+    background: transparent;
+    border: none;
+    border-top: 1px solid rgba(241, 245, 249, 0.08);
+    font-size: calc(0.97rem * var(--font-scale));
+    line-height: 1.65;
+    color: var(--text-secondary);
+    text-shadow: 0 2px 16px rgba(7, 11, 18, 0.95);
+    transition: background-color 0.25s ease, transform 0.25s ease;
+}
+
+.ol-pillar-row:hover { background: rgba(59, 130, 246, 0.08); transform: translateX(4px); }
+.ol-story-card.is-amber .ol-pillar-row:hover { background: rgba(245, 158, 11, 0.08); }
+.ol-pillar-row strong { color: var(--text-primary); }
+
+.ol-pillar-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--gold-soft);
+    padding-top: 3px;
+    min-width: 28px;
+}
+
+/* Tablas, métricas y botones nativos de Streamlit */
+[data-testid="stDataFrame"],
+[data-testid="stDataEditor"] {
+    border-radius: var(--radius-md) !important;
+    border: 1px solid var(--border-subtle) !important;
+    border-top: 3px solid var(--amber) !important;
+    background: var(--bg-surface) !important;
+    overflow: hidden !important;
+}
+
+[data-testid="stMetric"] {
+    background: var(--bg-surface) !important;
+    border: 1px solid var(--border-subtle) !important;
+    border-radius: var(--radius-md) !important;
+    padding: 1rem 1.15rem !important;
+}
+
+.stButton > button {
+    border-radius: 14px !important;
+    font-family: 'Plus Jakarta Sans', sans-serif !important;
+    font-weight: 700 !important;
+    min-height: 46px !important;
+    transition: transform 0.22s ease, box-shadow 0.25s ease !important;
+}
+
+.stButton > button:hover {
+    transform: translateY(-2px) !important;
+    box-shadow: 0 12px 26px -10px rgba(59, 130, 246, 0.65) !important;
+}
+
+/* Flujo de nodos ramificado 1:1 exacto mientras la IA piensa */
+@keyframes olDashFlow {
+    from { stroke-dashoffset: 190; }
+    to { stroke-dashoffset: 0; }
+}
+
+@keyframes olNodeAmber {
+    0%, 100% { box-shadow: 0 0 14px -6px rgba(245, 158, 11, 0.40); border-color: rgba(245, 158, 11, 0.48); }
+    50% { box-shadow: 0 0 28px -4px rgba(245, 158, 11, 0.80); border-color: rgba(251, 191, 36, 0.90); }
+}
+
+@keyframes olNodeBlue {
+    0%, 100% { box-shadow: 0 0 14px -6px rgba(59, 130, 246, 0.42); border-color: rgba(59, 130, 246, 0.50); }
+    50% { box-shadow: 0 0 28px -4px rgba(56, 189, 248, 0.82); border-color: rgba(96, 165, 250, 0.92); }
+}
+
+@keyframes olNodeEmerald {
+    0%, 100% { box-shadow: 0 0 16px -6px rgba(52, 211, 153, 0.45); border-color: rgba(52, 211, 153, 0.52); }
+    50% { box-shadow: 0 0 32px -3px rgba(52, 211, 153, 0.90); border-color: rgba(110, 231, 183, 0.95); }
+}
+
+.ol-ai-pipe {
+    border-radius: var(--radius-lg);
+    background: rgba(10, 16, 28, 0.88);
+    border: 1px solid var(--border-subtle);
+    padding: 1.25rem 1.4rem 1.45rem;
+    margin: 0.75rem 0 1.4rem;
+    overflow-x: auto;
+}
+
+.ol-ai-stage {
+    position: relative;
+    width: 960px;
+    height: 260px;
+    margin: 0 auto;
+}
+
+.ol-ai-svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 960px;
+    height: 260px;
+    pointer-events: none;
+    overflow: visible;
+}
+
+.ol-ai-base {
+    fill: none;
+    stroke: rgba(148, 163, 184, 0.26);
+    stroke-width: 2;
+}
+
+.ol-ai-flow {
+    fill: none;
+    stroke-width: 2.8;
+    stroke-linecap: round;
+    stroke-dasharray: 34 156;
+    animation: olDashFlow 2.2s linear infinite;
+}
+
+.ol-ai-node {
+    position: absolute;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0 0.9rem;
+    border-radius: 15px;
+    background: rgba(13, 21, 38, 0.94);
+    border: 1px solid rgba(241, 245, 249, 0.14);
+}
+
+.ol-ai-ico {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    font-size: 0.95rem;
+    flex-shrink: 0;
+}
+
+.ol-ai-nt { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.88rem; font-weight: 700; color: #E8EEF7; line-height: 1.2; }
+.ol-ai-ns { font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; color: #8FA1B8; margin-top: 2px; }
+"""
+
+
+def _build_pipeline_markup(label: str) -> str:
+    """Devuelve el HTML+SVG 960x260 con curvas exactas de puerto a puerto."""
+    return f"""
+    <div class="ol-ai-pipe" data-ol-injected="1">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:0.82rem;color:#BAE6FD;margin-bottom:0.85rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;">
+        <span>⚡ {label}</span>
+        <span style="color:#8FA1B8;">DLP Local · RAG RNE · Cálculo Determinista</span>
+      </div>
+      <div class="ol-ai-stage">
+        <svg class="ol-ai-svg" viewBox="0 0 960 260" width="960" height="260">
+          <defs>
+            <filter id="ol-st-glow" x="-25%" y="-25%" width="150%" height="150%">
+              <feGaussianBlur stdDeviation="2.5" result="b" />
+              <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+            </filter>
+            <path id="st-p0"  d="M 190 130 L 256 130" />
+            <path id="st-p1a" d="M 432 130 C 474 130, 474 48, 516 48" />
+            <path id="st-p1b" d="M 432 130 L 516 130" />
+            <path id="st-p1c" d="M 432 130 C 474 130, 474 212, 516 212" />
+            <path id="st-p2a" d="M 712 48  C 744 48,  744 130, 774 130" />
+            <path id="st-p2b" d="M 712 130 L 774 130" />
+            <path id="st-p2c" d="M 712 212 C 744 212, 744 130, 774 130" />
+          </defs>
+
+          <use href="#st-p0"  class="ol-ai-base" />
+          <use href="#st-p1a" class="ol-ai-base" />
+          <use href="#st-p1b" class="ol-ai-base" />
+          <use href="#st-p1c" class="ol-ai-base" />
+          <use href="#st-p2a" class="ol-ai-base" />
+          <use href="#st-p2b" class="ol-ai-base" />
+          <use href="#st-p2c" class="ol-ai-base" />
+
+          <use href="#st-p0"  class="ol-ai-flow" stroke="#F59E0B" filter="url(#ol-st-glow)" />
+          <use href="#st-p1a" class="ol-ai-flow" stroke="#60A5FA" style="animation-delay:0.25s" filter="url(#ol-st-glow)" />
+          <use href="#st-p1b" class="ol-ai-flow" stroke="#38BDF8" style="animation-delay:0.45s" filter="url(#ol-st-glow)" />
+          <use href="#st-p1c" class="ol-ai-flow" stroke="#F59E0B" style="animation-delay:0.60s" filter="url(#ol-st-glow)" />
+          <use href="#st-p2a" class="ol-ai-flow" stroke="#34D399" style="animation-delay:0.85s" filter="url(#ol-st-glow)" />
+          <use href="#st-p2b" class="ol-ai-flow" stroke="#34D399" style="animation-delay:0.95s" filter="url(#ol-st-glow)" />
+          <use href="#st-p2c" class="ol-ai-flow" stroke="#34D399" style="animation-delay:1.10s" filter="url(#ol-st-glow)" />
+
+          <circle r="4.2" fill="#FDE68A" filter="url(#ol-st-glow)"><animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#st-p0" /></animateMotion></circle>
+          <circle r="4.0" fill="#93C5FD" filter="url(#ol-st-glow)"><animateMotion dur="2.0s" begin="0.3s" repeatCount="indefinite"><mpath href="#st-p1a" /></animateMotion></circle>
+          <circle r="4.0" fill="#7DD3FC" filter="url(#ol-st-glow)"><animateMotion dur="1.8s" begin="0.45s" repeatCount="indefinite"><mpath href="#st-p1b" /></animateMotion></circle>
+          <circle r="4.0" fill="#FCD34D" filter="url(#ol-st-glow)"><animateMotion dur="2.0s" begin="0.6s" repeatCount="indefinite"><mpath href="#st-p1c" /></animateMotion></circle>
+          <circle r="4.2" fill="#6EE7B7" filter="url(#ol-st-glow)"><animateMotion dur="1.9s" begin="0.9s" repeatCount="indefinite"><mpath href="#st-p2a" /></animateMotion></circle>
+          <circle r="4.2" fill="#6EE7B7" filter="url(#ol-st-glow)"><animateMotion dur="1.7s" begin="1.05s" repeatCount="indefinite"><mpath href="#st-p2b" /></animateMotion></circle>
+          <circle r="4.2" fill="#6EE7B7" filter="url(#ol-st-glow)"><animateMotion dur="1.9s" begin="1.2s" repeatCount="indefinite"><mpath href="#st-p2c" /></animateMotion></circle>
+
+          <circle cx="190" cy="130" r="3.6" fill="#F59E0B" />
+          <circle cx="256" cy="130" r="3.6" fill="#60A5FA" />
+          <circle cx="432" cy="130" r="3.6" fill="#60A5FA" />
+          <circle cx="516" cy="48"  r="3.4" fill="#60A5FA" />
+          <circle cx="516" cy="130" r="3.4" fill="#38BDF8" />
+          <circle cx="516" cy="212" r="3.4" fill="#F59E0B" />
+          <circle cx="712" cy="48"  r="3.4" fill="#34D399" />
+          <circle cx="712" cy="130" r="3.4" fill="#34D399" />
+          <circle cx="712" cy="212" r="3.4" fill="#34D399" />
+          <circle cx="774" cy="130" r="4.0" fill="#34D399" />
+        </svg>
+
+        <div class="ol-ai-node" style="left:14px;top:96px;width:176px;height:68px;animation:olNodeAmber 3.2s ease-in-out infinite;">
+          <div class="ol-ai-ico" style="background:rgba(245,158,11,0.18);color:#FDE68A;">⚡</div>
+          <div><div class="ol-ai-nt">Reporte Campo</div><div class="ol-ai-ns">WhatsApp / PDF</div></div>
+        </div>
+        <div class="ol-ai-node" style="left:256px;top:96px;width:176px;height:68px;animation:olNodeBlue 3.2s ease-in-out 0.5s infinite;">
+          <div class="ol-ai-ico" style="background:rgba(59,130,246,0.18);color:#BAE6FD;">🛡</div>
+          <div><div class="ol-ai-nt">Escudo DLP</div><div class="ol-ai-ns">Redacción PII</div></div>
+        </div>
+        <div class="ol-ai-node" style="left:516px;top:16px;width:196px;height:64px;animation:olNodeBlue 3.2s ease-in-out 1.0s infinite;">
+          <div class="ol-ai-ico" style="background:rgba(59,130,246,0.18);color:#BAE6FD;">📐</div>
+          <div><div class="ol-ai-nt">Extractor VDC</div><div class="ol-ai-ns">Actividades + Fechas</div></div>
+        </div>
+        <div class="ol-ai-node" style="left:516px;top:98px;width:196px;height:64px;animation:olNodeBlue 3.2s ease-in-out 1.2s infinite;">
+          <div class="ol-ai-ico" style="background:rgba(56,189,248,0.18);color:#BAE6FD;">📚</div>
+          <div><div class="ol-ai-nt">Normativa RAG</div><div class="ol-ai-ns">RNE · ISO 19650</div></div>
+        </div>
+        <div class="ol-ai-node" style="left:516px;top:180px;width:196px;height:64px;animation:olNodeAmber 3.2s ease-in-out 1.4s infinite;">
+          <div class="ol-ai-ico" style="background:rgba(245,158,11,0.18);color:#FDE68A;">🔒</div>
+          <div><div class="ol-ai-nt">Barrera OWASP</div><div class="ol-ai-ns">Anti Prompt Injection</div></div>
+        </div>
+        <div class="ol-ai-node" style="left:774px;top:96px;width:172px;height:68px;animation:olNodeEmerald 3.2s ease-in-out 1.9s infinite;">
+          <div class="ol-ai-ico" style="background:rgba(52,211,153,0.18);color:#A7F3D0;">✓</div>
+          <div><div class="ol-ai-nt">Acta SHA-256</div><div class="ol-ai-ns">Python + QR</div></div>
+        </div>
+      </div>
+    </div>
+    """
+
+
+OBRALAB_3D_JS = f"""
 <script>
-(function () {
-  try {
+(() => {{
+  try {{
     const parentWin = window.parent;
     const parentDoc = parentWin.document;
-    if (!parentDoc || !parentDoc.body) return;
+    if (!parentDoc || parentDoc.getElementById("ol-3d-canvas")) return;
 
-    // Limpia instancias previas en cada rerun de Streamlit para evitar fugas
-    if (typeof parentWin.__obralabCleanup === "function") {
-      try { parentWin.__obralabCleanup(); } catch (_) {}
-    }
+    const canvas = parentDoc.createElement("canvas");
+    canvas.id = "ol-3d-canvas";
+    parentDoc.body.prepend(canvas);
 
-    const cleanups = [];
+    const veil = parentDoc.createElement("div");
+    veil.id = "ol-3d-veil";
+    parentDoc.body.insertBefore(veil, canvas.nextSibling);
 
-    // 1. Canvas full-screen de edificios isométricos + velo lineal exacto del preview
-    let canvas = parentDoc.getElementById("buildings-bg-canvas");
-    if (!canvas) {
-      canvas = parentDoc.createElement("canvas");
-      canvas.id = "buildings-bg-canvas";
-      canvas.setAttribute("aria-hidden", "true");
-      Object.assign(canvas.style, {
-        position: "fixed",
-        inset: "0",
-        width: "100vw",
-        height: "100vh",
-        pointerEvents: "none",
-        zIndex: "0",
-      });
-      parentDoc.body.prepend(canvas);
-    }
+    const ctx = canvas.getContext("2d", {{ alpha: true }});
+    let width = parentWin.innerWidth;
+    let height = parentWin.innerHeight;
+    let dpr = Math.min(parentWin.devicePixelRatio || 1, 2);
 
-    let veil = parentDoc.getElementById("obralab-bg-veil");
-    if (!veil) {
-      veil = parentDoc.createElement("div");
-      veil.id = "obralab-bg-veil";
-      veil.setAttribute("aria-hidden", "true");
-      Object.assign(veil.style, {
-        position: "fixed",
-        inset: "0",
-        width: "100vw",
-        height: "100vh",
-        pointerEvents: "none",
-        zIndex: "1",
-        background:
-          "linear-gradient(180deg, rgba(7, 11, 18, 0.50) 0%, rgba(7, 11, 18, 0.72) 55%, rgba(7, 11, 18, 0.93) 100%)",
-      });
-      canvas.insertAdjacentElement("afterend", veil);
-    }
-
-    const ctx = canvas.getContext("2d");
-    const prefersReduced =
-      parentWin.matchMedia &&
-      parentWin.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    let width = 0;
-    let height = 0;
-    let dpr = 1;
-    let buildings = [];
-    let bgRafId = null;
-    const tileW = 76;
-    const tileH = 38;
-
-    function buildCityGrid() {
-      dpr = Math.min(parentWin.devicePixelRatio || 1, 2);
+    function resize() {{
       width = parentWin.innerWidth;
       height = parentWin.innerHeight;
+      dpr = Math.min(parentWin.devicePixelRatio || 1, 2);
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
+      canvas.style.width = width + "px";
+      canvas.style.height = height + "px";
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }}
+    resize();
+    parentWin.addEventListener("resize", resize);
 
-      buildings = [];
-      const cols = Math.ceil(width / tileW) + 4;
-      const rows = Math.ceil((height + 240) / (tileH * 0.52)) + 6;
+    const SPRITE_COLORS = [
+      {{ core: "#DBEAFE", mid: "rgba(59, 130, 246, 0.92)", edge: "rgba(59, 130, 246, 0)" }},
+      {{ core: "#E0F2FE", mid: "rgba(56, 189, 248, 0.94)", edge: "rgba(56, 189, 248, 0)" }},
+      {{ core: "#FEF08A", mid: "rgba(245, 158, 11, 0.95)", edge: "rgba(245, 158, 11, 0)" }},
+      {{ core: "#FFFBEB", mid: "rgba(251, 191, 36, 0.96)", edge: "rgba(251, 191, 36, 0)" }},
+      {{ core: "#FFFFFF", mid: "rgba(241, 245, 249, 0.95)", edge: "rgba(241, 245, 249, 0)" }}
+    ];
 
-      for (let r = -3; r < rows; r++) {
-        for (let c = -2; c < cols; c++) {
-          const offsetX = r % 2 === 0 ? 0 : tileW / 2;
-          const cx = c * tileW + offsetX;
-          const cy = r * (tileH * 0.56);
+    const sprites = SPRITE_COLORS.map((pal) => {{
+      const c = parentDoc.createElement("canvas");
+      c.width = 20;
+      c.height = 20;
+      const gctx = c.getContext("2d");
+      const grad = gctx.createRadialGradient(10, 10, 1.5, 10, 10, 9.5);
+      grad.addColorStop(0, pal.core);
+      grad.addColorStop(0.45, pal.mid);
+      grad.addColorStop(0.76, pal.edge);
+      grad.addColorStop(1, pal.edge);
+      gctx.fillStyle = grad;
+      gctx.fillRect(0, 0, 20, 20);
+      return c;
+    }});
 
-          const seed = Math.abs(Math.sin(r * 12.9898 + c * 78.233) * 43758.5453) % 1;
-          const styleType = seed < 0.44 ? "cobalt" : seed < 0.88 ? "obsidian" : "amber";
+    function seeded(s) {{
+      const x = Math.sin(s * 12.9898 + 78.233) * 43758.5453;
+      return x - Math.floor(x);
+    }}
 
-          buildings.push({
-            cx,
-            cy,
-            baseH: 22 + seed * 36,
-            ampH: 24 + ((seed * 17) % 1) * 54,
-            speed: 0.0005 + ((seed * 31) % 1) * 0.0005,
-            phase: r * 0.42 + c * 0.58 + seed * Math.PI * 2,
-            styleType,
-            floorsGap: 11,
-            hasSpire: seed > 0.8,
-          });
-        }
-      }
-    }
+    function lerp(a, b, t) {{ return a + (b - a) * t; }}
+    function clamp01(v) {{ return Math.max(0, Math.min(1, v)); }}
 
-    function drawBuilding(b, time) {
-      const wave = prefersReduced ? 0.5 : (Math.sin(time * b.speed + b.phase) + 1) * 0.5;
-      const h = b.baseH + wave * b.ampH;
-      const hw = tileW * 0.44;
-      const hh = tileH * 0.44;
-      const x = b.cx;
-      const y = b.cy;
+    const COUNT = 3000;
+    const STAR_COUNT = 150;
+    const particles = [];
+    const bgStars = [];
 
-      let topFill, leftFill, rightFill, edgeStroke, winColor;
-      if (b.styleType === "cobalt") {
-        topFill = "rgba(59, 130, 246, 0.34)";
-        leftFill = "rgba(30, 58, 138, 0.48)";
-        rightFill = "rgba(23, 37, 84, 0.66)";
-        edgeStroke = "rgba(147, 197, 253, 0.28)";
-        winColor = "rgba(191, 219, 254, 0.22)";
-      } else if (b.styleType === "amber") {
-        topFill = "rgba(245, 158, 11, 0.28)";
-        leftFill = "rgba(51, 41, 28, 0.56)";
-        rightFill = "rgba(28, 25, 23, 0.74)";
-        edgeStroke = "rgba(251, 191, 36, 0.30)";
-        winColor = "rgba(253, 230, 138, 0.24)";
-      } else {
-        topFill = "rgba(148, 163, 184, 0.18)";
-        leftFill = "rgba(30, 41, 59, 0.58)";
-        rightFill = "rgba(15, 23, 42, 0.78)";
-        edgeStroke = "rgba(100, 116, 139, 0.22)";
-        winColor = "rgba(203, 213, 225, 0.12)";
-      }
+    // Personaje Constructor 3D SIN ROSTRO + brazo izquierdo saludando + tableta BIM
+    function sampleConstructionCharacter(i) {{
+      const r1 = seeded(i * 7 + 13), r2 = seeded(i * 11 + 29), r3 = seeded(i * 17 + 47), r4 = seeded(i * 23 + 61);
+      let x = 0, y = 0, z = 0, col = 0, animGroup = 0, boost = 1.0;
 
-      // Cara izquierda
-      ctx.beginPath();
-      ctx.moveTo(x - hw, y - h);
-      ctx.lineTo(x, y + hh - h);
-      ctx.lineTo(x, y + hh);
-      ctx.lineTo(x - hw, y);
-      ctx.closePath();
-      ctx.fillStyle = leftFill;
-      ctx.fill();
-      ctx.strokeStyle = edgeStroke;
-      ctx.lineWidth = 0.8;
-      ctx.stroke();
+      if (r1 < 0.30) {{
+        animGroup = 1;
+        if (r2 < 0.56) {{
+          const u = r3 * Math.PI * 2, v = Math.acos(1 - r4 * 0.90);
+          x = Math.cos(u) * Math.sin(v) * 66;
+          y = -92 - Math.cos(v) * 56;
+          z = Math.sin(u) * Math.sin(v) * 68;
+          if (Math.abs(x) < 12 && v < 1.15) {{ y -= 9 * Math.cos(v * 0.65); boost = 1.24; }}
+          col = (Math.abs(x) < 12 || r4 > 0.78) ? 3 : 2;
+        }} else if (r2 < 0.86) {{
+          const u = r3 * Math.PI * 2, isFront = Math.sin(u) > -0.15;
+          const brimW = isFront ? (12 + 28 * Math.max(0, Math.sin(u))) : 10;
+          const rad = 65 + (r4 > 0.72 ? 1.0 : r4) * brimW;
+          x = Math.cos(u) * rad;
+          z = Math.sin(u) * (rad + (isFront ? 6 : 0));
+          y = -92 + (isFront ? 4 * Math.sin(u) : 1);
+          col = r4 > 0.72 ? 3 : 2;
+          if (r4 > 0.72) boost = 1.24;
+        }} else {{
+          const u = r3 * Math.PI * 2;
+          x = Math.cos(u) * 66; z = Math.sin(u) * 68; y = -90 + (r4 - 0.5) * 3;
+          col = 3; boost = 1.16;
+        }}
+      }} else if (r1 < 0.48) {{
+        animGroup = 1;
+        const u = r2 * Math.PI * 2, phi = 0.42 * Math.PI + r3 * 0.50 * Math.PI;
+        x = Math.cos(u) * Math.sin(phi) * 52;
+        y = -84 - Math.cos(phi) * 48;
+        z = Math.sin(u) * Math.sin(phi) * 50;
+        const rim = Math.abs(Math.cos(u));
+        col = rim > 0.76 ? 4 : (r4 > 0.45 ? 1 : 0);
+        boost = rim > 0.76 ? 1.15 : 0.92;
+      }} else if (r1 < 0.70) {{
+        if (r2 < 0.08) {{
+          const u = r3 * Math.PI * 2;
+          x = Math.cos(u) * 14; y = -32 + r4 * 16; z = Math.sin(u) * 14; col = 1;
+        }} else {{
+          const u = r3 * Math.PI * 2, h = r4;
+          x = Math.cos(u) * (39 + h * 7);
+          y = -16 + h * 80;
+          z = Math.sin(u) * (26 + h * 4);
+          const isH1 = Math.abs(h - 0.62) < 0.065, isH2 = Math.abs(h - 0.84) < 0.065;
+          const isV = Math.abs(Math.abs(x) - 18) < 5.5 && h < 0.62;
+          if (isH1 || isH2 || isV) {{ col = 3; boost = 1.26; }}
+          else if (h < 0.14 && Math.abs(x) < 22) {{ col = 4; boost = 1.10; }}
+          else col = 0;
+        }}
+      }} else if (r1 < 0.80) {{
+        animGroup = 3;
+        const t = r2, ang = r3 * Math.PI * 2, rad = t > 0.82 ? 12.5 : 10.5;
+        const shX = -42, shY = -8, shZ = 4, elX = -74, elY = -20, elZ = 16, haX = -92, haY = -78, haZ = 28;
+        if (t < 0.48) {{
+          const k = t / 0.48;
+          x = lerp(shX, elX, k) + Math.cos(ang) * rad;
+          y = lerp(shY, elY, k) + Math.sin(ang) * rad;
+          z = lerp(shZ, elZ, k) + Math.sin(ang) * rad;
+        }} else {{
+          const k = (t - 0.48) / 0.52;
+          x = lerp(elX, haX, k) + Math.cos(ang) * rad;
+          y = lerp(elY, haY, k) + Math.sin(ang) * rad;
+          z = lerp(elZ, haZ, k) + Math.sin(ang) * rad;
+        }}
+        col = t > 0.80 ? 3 : (r4 > 0.5 ? 1 : 0);
+        if (t > 0.80) boost = 1.24;
+      }} else if (r1 < 0.89) {{
+        animGroup = 2;
+        if (r2 < 0.58) {{
+          const u = (r3 - 0.5) * 2, v = (r4 - 0.5) * 2;
+          const isBorder = Math.abs(u) > 0.86 || Math.abs(v) > 0.85;
+          const isGrid = (Math.abs((u * 3) % 1) < 0.10 || Math.abs((v * 2) % 1) < 0.10);
+          x = 64 + u * 34; y = 14 + v * 28 - u * 8; z = 44 - v * 16 - u * 10;
+          col = isBorder ? 1 : (isGrid ? 4 : 1);
+          boost = isBorder ? 1.32 : 1.08;
+        }} else {{
+          const t = r3, ang = r4 * Math.PI * 2, rad = t > 0.82 ? 11.5 : 10;
+          const elX = 64, elY = 18, elZ = 14, haX = 56, haY = 24, haZ = 38;
+          if (t < 0.5) {{
+            const k = t * 2;
+            x = lerp(42, elX, k) + Math.cos(ang) * rad;
+            y = lerp(-8, elY, k) + Math.sin(ang) * rad;
+            z = lerp(4, elZ, k) + Math.sin(ang) * rad;
+          }} else {{
+            const k = (t - 0.5) * 2;
+            x = lerp(elX, haX, k) + Math.cos(ang) * rad;
+            y = lerp(elY, haY, k) + Math.sin(ang) * rad;
+            z = lerp(elZ, haZ, k) + Math.sin(ang) * rad;
+          }}
+          col = t > 0.80 ? 3 : 0;
+        }}
+      }} else {{
+        const side = r2 < 0.5 ? -23 : 23, t = r3, ang = r4 * Math.PI * 2;
+        if (t < 0.72) {{
+          const rad = 14.5 - t * 2;
+          x = side + Math.cos(ang) * rad; y = 65 + t * 76; z = Math.sin(ang) * rad; col = 0;
+        }} else {{
+          const bt = (t - 0.72) / 0.28;
+          x = side + Math.cos(ang) * 16; y = 120 + bt * 20; z = 8 + Math.sin(ang) * 21;
+          col = bt > 0.55 ? 3 : 2; boost = 1.15;
+        }}
+      }}
+      return {{ x, y, z, col, animGroup, boost }};
+    }}
 
-      // Cara derecha
-      ctx.beginPath();
-      ctx.moveTo(x + hw, y - h);
-      ctx.lineTo(x, y + hh - h);
-      ctx.lineTo(x, y + hh);
-      ctx.lineTo(x + hw, y);
-      ctx.closePath();
-      ctx.fillStyle = rightFill;
-      ctx.fill();
-      ctx.stroke();
+    function sampleBimTowerCrane(i) {{
+      const r1 = seeded(i * 13 + 5), r2 = seeded(i * 19 + 11), r3 = seeded(i * 29 + 17);
+      let x = 0, y = 0, z = 0, col = 0;
+      if (r1 < 0.68) {{
+        const floor = Math.floor(r2 * 7), edge = Math.floor(r3 * 4), t = seeded(i * 31 + 7);
+        const w = 88, d = 66;
+        if (seeded(i * 37) < 0.62) {{
+          y = 128 - floor * 33;
+          if (edge === 0) {{ x = lerp(-w, w, t); z = -d; }}
+          else if (edge === 1) {{ x = w; z = lerp(-d, d, t); }}
+          else if (edge === 2) {{ x = lerp(w, -w, t); z = d; }}
+          else {{ x = -w; z = lerp(d, -d, t); }}
+          col = floor === 6 ? 2 : (r3 > 0.5 ? 1 : 0);
+        }} else {{
+          x = (edge === 0 || edge === 3) ? -w : w;
+          z = (edge < 2) ? -d : d;
+          y = lerp(128, -70, t);
+          col = 0;
+        }}
+      }} else if (r1 < 0.84) {{
+        const side = Math.floor(r3 * 4);
+        x = -110 + ((side === 0 || side === 3) ? -9 : 9);
+        z = -24 + ((side < 2) ? -9 : 9);
+        y = lerp(132, -138, r2);
+        col = 2;
+      }} else if (r1 < 0.95) {{
+        x = lerp(-158, 126, r2); y = -134 + (r3 - 0.5) * 14; z = -24; col = r2 > 0.25 ? 3 : 2;
+      }} else {{
+        x = 46; y = lerp(-132, -32, r2); z = -24; col = 4;
+      }}
+      return {{ x, y, z, col }};
+    }}
 
-      // Pisos / ventanales arquitectónicos
-      ctx.strokeStyle = winColor;
-      ctx.lineWidth = 1.1;
-      for (let fy = 12; fy < h - 8; fy += b.floorsGap) {
+    function sampleNormativeSphere(i) {{
+      const r1 = seeded(i * 17 + 3), r2 = seeded(i * 23 + 9), r3 = seeded(i * 31 + 19);
+      let x = 0, y = 0, z = 0, col = 1;
+      if (r1 < 0.68) {{
+        const u = r2 * Math.PI * 2, v = Math.acos(2 * r3 - 1), R = 112;
+        x = Math.sin(v) * Math.cos(u) * R; y = Math.cos(v) * R; z = Math.sin(v) * Math.sin(u) * R;
+        col = Math.abs(Math.cos(v)) < 0.16 ? 3 : (r3 > 0.5 ? 1 : 0);
+      }} else if (r1 < 0.86) {{
+        const u = r2 * Math.PI * 2, R = 152 + (r3 - 0.5) * 14;
+        const rx = Math.cos(u) * R, rz = Math.sin(u) * R;
+        x = rx; y = rz * Math.sin(0.52); z = rz * Math.cos(0.52); col = 2;
+      }} else {{
+        const u = r2 * Math.PI * 2, R = 136 + (r3 - 0.5) * 10;
+        const rx = Math.cos(u) * R, rz = Math.sin(u) * R;
+        x = rx * Math.cos(0.35) - rz * Math.sin(0.35);
+        y = rz * Math.sin(-0.62);
+        z = rx * Math.sin(0.35) + rz * Math.cos(0.35) * Math.cos(-0.62);
+        col = 4;
+      }}
+      return {{ x, y, z, col }};
+    }}
+
+    for (let i = 0; i < COUNT; i++) {{
+      const s0 = sampleConstructionCharacter(i);
+      const s1 = sampleBimTowerCrane(i);
+      const s2 = sampleNormativeSphere(i);
+      const r1 = seeded(i * 3 + 1), r2 = seeded(i * 5 + 2), r3 = seeded(i * 7 + 3);
+      const burstA = r1 * Math.PI * 2, burstR = 90 + r2 * 240;
+      particles.push({{
+        t0: [s0.x, s0.y, s0.z], c0: s0.col, animGroup: s0.animGroup, boost: s0.boost || 1.0,
+        t1: [s1.x, s1.y, s1.z], c1: s1.col,
+        t2: [s2.x, s2.y, s2.z], c2: s2.col,
+        t3: [(r1 - 0.5) * 950, (r2 - 0.5) * 620, (r3 - 0.5) * 420],
+        burst: [Math.cos(burstA) * burstR, (r3 - 0.5) * 240, Math.sin(burstA) * burstR],
+        size: 1.75 + r2 * 1.65,
+        phase: r1 * Math.PI * 2
+      }});
+    }}
+
+    for (let i = 0; i < STAR_COUNT; i++) {{
+      bgStars.push({{
+        x: seeded(i * 19 + 1) * 2 - 1,
+        y: seeded(i * 23 + 2) * 2 - 1,
+        r: 0.6 + seeded(i * 29 + 3) * 1.4,
+        a: 0.16 + seeded(i * 31 + 4) * 0.45,
+        p: seeded(i * 37 + 5) * Math.PI * 2
+      }});
+    }}
+
+    let mouseX = width * 0.72, mouseY = height * 0.5, normX = 0, normY = 0;
+    let targetScene = 0, currentScene = 0;
+
+    parentWin.addEventListener("mousemove", (e) => {{
+      mouseX = e.clientX; mouseY = e.clientY;
+      normX = (e.clientX / Math.max(1, width)) * 2 - 1;
+      normY = (e.clientY / Math.max(1, height)) * 2 - 1;
+    }});
+
+    function getScrollContainer() {{
+      return parentDoc.querySelector('section[data-testid="stMain"]') || parentDoc.documentElement;
+    }}
+
+    function updateScroll() {{
+      const sc = getScrollContainer();
+      const top = sc.scrollTop || parentWin.scrollY || 0;
+      const vh = Math.max(1, height);
+      targetScene = Math.min(3, top / (vh * 0.85));
+    }}
+
+    parentWin.addEventListener("scroll", updateScroll, {{ passive: true }});
+    const mainSec = parentDoc.querySelector('section[data-testid="stMain"]');
+    if (mainSec) mainSec.addEventListener("scroll", updateScroll, {{ passive: true }});
+
+    // Vincula botones A+ y Calma si se renderiza la barra superior
+    parentDoc.addEventListener("click", (e) => {{
+      const btn = e.target.closest("[data-ol-action]");
+      if (!btn) return;
+      const act = btn.getAttribute("data-ol-action");
+      if (act === "font") {{
+        parentDoc.body.classList.toggle("ol-large-text");
+        btn.classList.toggle("is-on");
+      }} else if (act === "calm") {{
+        parentDoc.body.classList.toggle("ol-calm");
+        btn.classList.toggle("is-on");
+      }}
+    }});
+
+    // Inyección automática del diagrama ramificado 1:1 en st.status cuando la IA piensa
+    const pipeHTML = `{_build_pipeline_markup("Ejecutando flujo DLP → Extractor VDC + RAG RNE + OWASP → Python Determinista...")}`;
+
+    const mo = new MutationObserver(() => {{
+      parentDoc.querySelectorAll('[data-testid="stStatusWidget"]').forEach((w) => {{
+        if (!w.querySelector('[data-ol-injected="1"]')) {{
+          const wrap = parentDoc.createElement("div");
+          wrap.innerHTML = pipeHTML.trim();
+          w.appendChild(wrap.firstElementChild);
+        }}
+      }});
+    }});
+    mo.observe(parentDoc.body, {{ childList: true, subtree: true }});
+
+    function render(time) {{
+      ctx.clearRect(0, 0, width, height);
+      const calm = parentDoc.body.classList.contains("ol-calm");
+      currentScene += (targetScene - currentScene) * (calm ? 0.04 : 0.075);
+
+      for (let i = 0; i < bgStars.length; i++) {{
+        const st = bgStars[i];
+        const sx = (st.x * 0.5 + 0.5) * width - normX * 14;
+        const sy = (st.y * 0.5 + 0.5) * height - normY * 10;
+        const tw = calm ? 0.85 : 0.55 + 0.45 * Math.sin(time * 0.0016 + st.p);
+        ctx.globalAlpha = st.a * tw;
+        ctx.fillStyle = "#CBD5E1";
         ctx.beginPath();
-        ctx.moveTo(x - hw + 4, y - h + fy + 2);
-        ctx.lineTo(x - 3, y + hh - h + fy - 1);
-        ctx.moveTo(x + 3, y + hh - h + fy - 1);
-        ctx.lineTo(x + hw - 4, y - h + fy + 2);
-        ctx.stroke();
-      }
+        ctx.arc(sx, sy, st.r, 0, Math.PI * 2);
+        ctx.fill();
+      }}
 
-      // Azotea / techo
-      ctx.beginPath();
-      ctx.moveTo(x, y - hh - h);
-      ctx.lineTo(x + hw, y - h);
-      ctx.lineTo(x, y + hh - h);
-      ctx.lineTo(x - hw, y - h);
-      ctx.closePath();
-      ctx.fillStyle = topFill;
-      ctx.fill();
-      ctx.strokeStyle = edgeStroke;
-      ctx.lineWidth = 1;
-      ctx.stroke();
+      const isMobile = width < 960;
+      const unit = Math.min(width * (isMobile ? 0.85 : 0.52), height * 0.90) / 285;
 
-      // Antena en edificios altos
-      if (b.hasSpire && h > 58) {
-        ctx.beginPath();
-        ctx.moveTo(x, y - h);
-        ctx.lineTo(x, y - h - 14);
-        ctx.strokeStyle = "rgba(147, 197, 253, 0.42)";
-        ctx.lineWidth = 1;
-        ctx.stroke();
-      }
-    }
+      let centerFracX = 0.5, sceneAlpha = 1;
+      if (currentScene <= 1) {{
+        centerFracX = isMobile ? 0.5 : lerp(0.72, 0.27, currentScene);
+        sceneAlpha = 1;
+      }} else if (currentScene <= 2) {{
+        centerFracX = isMobile ? 0.5 : lerp(0.27, 0.73, currentScene - 1);
+        sceneAlpha = 1;
+      }} else {{
+        const t = clamp01(currentScene - 2);
+        centerFracX = isMobile ? 0.5 : lerp(0.73, 0.5, t);
+        sceneAlpha = lerp(1, 0.20, t);
+      }}
 
-    function renderLoop(time) {
-      if (!ctx) return;
-      ctx.fillStyle = "#070B12";
-      ctx.fillRect(0, 0, width, height);
-      for (let i = 0; i < buildings.length; i++) {
-        drawBuilding(buildings[i], time);
-      }
-      if (!prefersReduced) {
-        bgRafId = parentWin.requestAnimationFrame(renderLoop);
-      }
-    }
+      const isCharScene = currentScene < 0.75;
+      const floatY = (isCharScene && !calm) ? Math.sin(time * 0.0022) * 10 : 0;
 
-    parentWin.addEventListener("resize", buildCityGrid);
-    cleanups.push(() => parentWin.removeEventListener("resize", buildCityGrid));
-    cleanups.push(() => { if (bgRafId) parentWin.cancelAnimationFrame(bgRafId); });
+      const stageCX = width * centerFracX;
+      const stageCY = height * (isMobile ? 0.56 : 0.52) + floatY;
 
-    buildCityGrid();
-    bgRafId = parentWin.requestAnimationFrame(renderLoop);
+      const rotY = isCharScene
+        ? (calm ? 0 : Math.sin(time * 0.00125) * 0.36) + normX * 0.34
+        : (calm ? 0 : time * 0.00040) + normX * 0.42;
+      const rotX = -normY * 0.20 + (isCharScene ? Math.sin(time * 0.0017) * 0.07 : 0.16);
 
-    // 2. Efecto scroll en tipografía ObraLab (compatible con el scroll interno de Streamlit)
-    let targetP = 0;
-    let currentP = 0;
-    let scrollRafId = null;
+      const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+      const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+      const frac = currentScene - Math.floor(currentScene);
+      const transitionBurst = calm ? 0 : Math.sin(frac * Math.PI) * 0.28;
+      const fov = 560;
 
-    function getScrollTop() {
-      const mainEl = parentDoc.querySelector('[data-testid="stMain"]');
-      const appView = parentDoc.querySelector('[data-testid="stAppViewContainer"]');
-      return Math.max(
-        parentWin.scrollY || 0,
-        parentDoc.documentElement ? parentDoc.documentElement.scrollTop : 0,
-        mainEl ? mainEl.scrollTop : 0,
-        appView ? appView.scrollTop : 0
-      );
-    }
+      const waveAngle = calm ? 0 : Math.sin(time * 0.0044) * 0.28;
+      const cosW = Math.cos(waveAngle), sinW = Math.sin(waveAngle);
+      const headBob = calm ? 0 : Math.sin(time * 0.0025) * 3.4;
+      const planBob = calm ? 0 : Math.cos(time * 0.0026) * 4.2;
 
-    function tickScroll() {
-      const titleEl = parentDoc.getElementById("obralab-scroll-title");
-      currentP += (targetP - currentP) * 0.16;
-      if (Math.abs(targetP - currentP) < 0.001) {
-        currentP = targetP;
-        scrollRafId = null;
-      } else {
-        scrollRafId = parentWin.requestAnimationFrame(tickScroll);
-      }
-      if (titleEl) {
-        titleEl.style.setProperty("--sp", currentP.toFixed(4));
-      }
-    }
+      for (let i = 0; i < COUNT; i++) {{
+        const p = particles[i];
+        let px, py, pz, colIdx;
+        if (currentScene <= 1) {{
+          const t = currentScene, e = t * t * (3 - 2 * t);
+          px = lerp(p.t0[0], p.t1[0], e); py = lerp(p.t0[1], p.t1[1], e); pz = lerp(p.t0[2], p.t1[2], e);
+          colIdx = e < 0.5 ? p.c0 : p.c1;
+        }} else if (currentScene <= 2) {{
+          const t = currentScene - 1, e = t * t * (3 - 2 * t);
+          px = lerp(p.t1[0], p.t2[0], e); py = lerp(p.t1[1], p.t2[1], e); pz = lerp(p.t1[2], p.t2[2], e);
+          colIdx = e < 0.5 ? p.c1 : p.c2;
+        }} else {{
+          const t = clamp01(currentScene - 2), e = t * t * (3 - 2 * t);
+          px = lerp(p.t2[0], p.t3[0], e); py = lerp(p.t2[1], p.t3[1], e); pz = lerp(p.t2[2], p.t3[2], e);
+          colIdx = p.c2;
+        }}
 
-    function onAnyScroll() {
-      if (prefersReduced) return;
-      const heroEl = parentDoc.getElementById("inicio-hero");
-      const heroH = Math.max(heroEl ? heroEl.offsetHeight : 0, parentWin.innerHeight || 700);
-      targetP = Math.min(1, Math.max(0, getScrollTop() / (heroH * 0.65)));
-      if (!scrollRafId) {
-        scrollRafId = parentWin.requestAnimationFrame(tickScroll);
-      }
-    }
+        if (currentScene < 0.65) {{
+          if (p.animGroup === 1) py += headBob;
+          else if (p.animGroup === 2) py += planBob;
+          else if (p.animGroup === 3) {{
+            const rx = px - (-42), ry = py - (-8);
+            px = -42 + (rx * cosW - ry * sinW);
+            py = -8 + (rx * sinW + ry * cosW);
+          }}
+        }}
 
-    const scrollTargets = [
-      parentWin,
-      parentDoc.querySelector('[data-testid="stMain"]'),
-      parentDoc.querySelector('[data-testid="stAppViewContainer"]'),
-    ].filter(Boolean);
+        if (transitionBurst > 0.01) {{
+          px += p.burst[0] * transitionBurst;
+          py += p.burst[1] * transitionBurst;
+          pz += p.burst[2] * transitionBurst;
+        }}
 
-    scrollTargets.forEach((el) => {
-      el.addEventListener("scroll", onAnyScroll, { passive: true });
-      cleanups.push(() => el.removeEventListener("scroll", onAnyScroll));
-    });
-    cleanups.push(() => { if (scrollRafId) parentWin.cancelAnimationFrame(scrollRafId); });
-    onAnyScroll();
+        const x1 = px * cosY - pz * sinY;
+        const z1 = px * sinY + pz * cosY;
+        const y2 = py * cosX - z1 * sinX;
+        const z2 = py * sinX + z1 * cosX;
 
-    // 3. Scroll suave en anclas y salto directo a pestañas desde la barra superior
-    function onDocClick(e) {
-      const link = e.target && e.target.closest ? e.target.closest("a[data-ol-anchor]") : null;
-      if (!link) return;
-      e.preventDefault();
-      const targetId = link.getAttribute("data-ol-anchor");
-      const tabIdx = link.getAttribute("data-ol-tab");
-      if (tabIdx !== null && tabIdx !== "") {
-        const tabs = parentDoc.querySelectorAll('.stTabs [data-baseweb="tab"]');
-        const idx = parseInt(tabIdx, 10);
-        if (tabs[idx]) tabs[idx].click();
-      }
-      const targetEl = parentDoc.getElementById(targetId);
-      if (targetEl) {
-        targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
-      }
-    }
+        const depth = fov + z2 * unit;
+        if (depth < 40) continue;
+        const scale = fov / depth;
+        let sx = stageCX + x1 * unit * scale;
+        let sy = stageCY + y2 * unit * scale;
 
-    parentDoc.addEventListener("click", onDocClick);
-    cleanups.push(() => parentDoc.removeEventListener("click", onDocClick));
+        if (!calm) {{
+          const dx = sx - mouseX, dy = sy - mouseY, d2 = dx * dx + dy * dy;
+          if (d2 < 8464 && d2 > 1) {{
+            const d = Math.sqrt(d2), f = (1 - d / 92) * 20;
+            sx += (dx / d) * f; sy += (dy / d) * f;
+          }}
+        }}
 
-    parentWin.__obralabCleanup = () => {
-      cleanups.forEach((fn) => { try { fn(); } catch (_) {} });
-    };
-  } catch (_) {}
-})();
+        const twinkle = calm ? 0.95 : 0.84 + 0.16 * Math.sin(time * 0.0028 + p.phase);
+        const featBoost = isCharScene ? p.boost : 1.0;
+        const alpha = clamp01(scale * 0.98 * twinkle * sceneAlpha * Math.min(1.25, featBoost));
+        if (alpha < 0.04) continue;
+
+        const drawR = Math.max(1.45, p.size * featBoost * scale * Math.max(0.90, unit * 0.80));
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(sprites[colIdx], sx - drawR, sy - drawR, drawR * 2, drawR * 2);
+      }}
+
+      ctx.globalAlpha = 1;
+      parentWin.requestAnimationFrame(render);
+    }}
+
+    parentWin.requestAnimationFrame(render);
+  }} catch (err) {{
+    console.warn("ObraLab 3D init skipped:", err);
+  }}
+}})();
 </script>
 """
 
 
-def inject_theme() -> None:
-    """Inyecta assets/styles.css y activa el canvas full-screen + motor de scroll."""
-    css_file = Path(__file__).parent / "assets" / "styles.css"
-    if css_file.exists():
-        st.markdown(
-            f"<style>{css_file.read_text(encoding='utf-8')}</style>",
-            unsafe_allow_html=True,
-        )
-    st.markdown('<div class="obralab-runtime-marker"></div>', unsafe_allow_html=True)
-    components.html(_RUNTIME_SCRIPT, height=0, width=0)
+def inject_obralab_theme() -> None:
+    """Inyecta el CSS oficial, la accesibilidad senior y el motor de partículas 3D."""
+    st.markdown(f"<style>{OBRALAB_CSS}</style>", unsafe_allow_html=True)
+    components.html(OBRALAB_3D_JS, height=0, width=0)
 
 
-def render_landing_hero() -> None:
-    """Renderiza la portada abierta idéntica a previsualizaci_n_obralab_guard_ui_ux.html."""
-    chars = [
-        ("O", 0, "-24px", "-14px", "-5deg", False),
-        ("b", 1, "-16px", "10px", "-2.5deg", False),
-        ("r", 2, "-8px", "-12px", "-1deg", False),
-        ("a", 3, "0px", "8px", "0deg", False),
-        ("L", 4, "8px", "-12px", "1deg", True),
-        ("a", 5, "16px", "10px", "2.5deg", True),
-        ("b", 6, "24px", "-14px", "5deg", True),
-    ]
-    spans = "".join(
-        f'<span class="ol-char{" lab-accent" if is_lab else ""}" '
-        f'style="--i:{i};--dx:{dx};--dy:{dy};--rot:{rot};">{ch}</span>'
-        for ch, i, dx, dy, rot, is_lab in chars
+def render_top_navbar() -> None:
+    """Renderiza una barra superior ligera con los controles A+ y Calma."""
+    st.markdown(
+        """
+        <div class="ol-navbar">
+          <div class="ol-brand-name">Obra<span>Lab</span></div>
+          <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+            <button type="button" class="ol-tool-btn" data-ol-action="font" title="Aumentar tamaño de lectura">A+ Letra</button>
+            <button type="button" class="ol-tool-btn" data-ol-action="calm" title="Reducir animaciones">Calma</button>
+          </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
     )
 
-    hero_html = (
-        '<section id="inicio-hero" class="obralab-hero-section">'
-        '<div class="ol-navbar">'
-        f'<a href="#inicio-hero" data-ol-anchor="inicio-hero" class="ol-brand-link">{_LOGO_SVG_NAV}'
-        '<span class="ol-brand-name">Obra<span>Lab</span></span></a>'
-        '<div class="ol-nav-links">'
-        '<a href="#panel-obra" data-ol-anchor="panel-obra" data-ol-tab="0">Centro de Decisiones</a>'
-        '<a href="#panel-obra" data-ol-anchor="panel-obra" data-ol-tab="1">Escudo DLP &amp; QR</a>'
-        '<a href="#panel-obra" data-ol-anchor="panel-obra" data-ol-tab="2">Normativa RAG</a>'
-        '</div>'
-        '<div class="ol-nav-right">'
-        '<a href="https://t.me/ObraLab_bot?start=campo" target="_blank" rel="noopener noreferrer" class="ol-bot-pill">'
-        '<span class="ol-live-dot"></span><span>@ObraLab_bot</span></a>'
-        '<a href="#panel-obra" data-ol-anchor="panel-obra" class="ol-nav-cta">Abrir Panel ↓</a>'
-        '</div>'
-        '</div>'
-        '<div class="ol-hero-center">'
-        '<div class="obralab-title-wrap">'
-        f'<div id="obralab-scroll-title" class="obralab-scroll-title" role="heading" aria-level="1" aria-label="ObraLab">{spans}</div>'
-        '</div>'
-        '<p class="ol-hero-subtitle">'
-        'Anticipa bloqueos en obra, respalda cada decisión con normativa oficial y protege tus reportes con ciberseguridad DLP antes de consultar la IA.'
-        '</p>'
-        '<div class="ol-hero-ctas">'
-        '<a href="#panel-obra" data-ol-anchor="panel-obra" class="ol-cta-primary">'
-        '<span>Explorar Centro de Decisiones</span><span class="ol-nudge">↓</span></a>'
-        '<a href="https://t.me/ObraLab_bot?start=campo" target="_blank" rel="noopener noreferrer" class="ol-cta-amber">'
-        '<span>Abrir @ObraLab_bot</span><span style="color:#FBBF24;">→</span></a>'
-        '</div>'
-        '</div>'
-        '<div class="ol-hero-footer">'
-        '<div class="ol-bot-card">'
-        '<div><div class="ol-bot-card-kicker">Bot de Campo</div>'
-        '<div class="ol-bot-card-title">Envía fotos o reportes</div></div>'
-        '<a href="https://t.me/ObraLab_bot?start=campo" target="_blank" rel="noopener noreferrer" class="ol-bot-card-btn">@ObraLab_bot →</a>'
-        '</div>'
-        '<a href="#panel-obra" data-ol-anchor="panel-obra" class="ol-scroll-hint">'
-        '<span>Scrollea para animar ObraLab</span><span class="ol-nudge" style="color:#FBBF24;">↓</span></a>'
-        '<div class="ol-footer-tags"><span>DLP · OWASP LLM01</span><span>RAG · SHA-256</span></div>'
-        '</div>'
-        '</section>'
-        '<div id="panel-obra" class="ol-workspace-divider">'
-        '<div><div class="ol-ws-kicker">ESPACIO DE CONTROL OPERATIVO</div>'
-        '<div class="ol-ws-title">Centro de Decisiones de Campo</div></div>'
-        '<a href="#inicio-hero" data-ol-anchor="inicio-hero" class="ol-back-top">↑ Portada ObraLab</a>'
-        '</div>'
+
+def render_hero_and_story() -> None:
+    """Renderiza la portada split limpia y los dos capítulos laterales sin cajas pesadas."""
+    st.markdown(
+        """
+        <section class="obralab-hero-section">
+          <div class="ol-hero-left">
+            <h1 class="obralab-scroll-title" aria-label="ObraLab">
+              <span class="ol-ch ol-obra">O</span><span class="ol-ch ol-obra">b</span><span class="ol-ch ol-obra">r</span><span class="ol-ch ol-obra">a</span><span class="ol-ch ol-lab">L</span><span class="ol-ch ol-lab">a</span><span class="ol-ch ol-lab">b</span>
+            </h1>
+            <p class="ol-hero-subtitle">
+              Anticipa bloqueos en obra con <strong>normativa RNE</strong> y <strong>escudo DLP</strong>.
+            </p>
+            <div class="ol-hero-actions">
+              <a class="ol-cta ol-cta-primary" href="#centro-de-decisiones-de-campo">Ir al panel ↓</a>
+              <a class="ol-cta ol-cta-secondary" href="#ol-escena-bim">Ver recorrido 3D →</a>
+            </div>
+          </div>
+        </section>
+
+        <section id="ol-escena-bim" class="ol-story-chapter is-right">
+          <div class="ol-story-card">
+            <div class="ol-story-kicker">01 · DETECCIÓN TEMPRANA EN CAMPO</div>
+            <h2 class="ol-story-title">Tu obra ordenada <span class="ol-hl-soft">antes de que un bloqueo</span> detenga el vaciado</h2>
+            <p class="ol-story-text">Al costado izquierdo, el ingeniero 3D se despliega en una torre estructural BIM con grúa torre. ObraLab convierte mensajes sueltos y PDFs en restricciones priorizadas con cálculo determinista.</p>
+            <div class="ol-pillar-grid">
+              <div class="ol-pillar-row"><span class="ol-pillar-tag">01</span><span><strong>Lectura cómoda:</strong> contraste equilibrado y botón A+ pensado para residentes y directores senior.</span></div>
+              <div class="ol-pillar-row"><span class="ol-pillar-tag">02</span><span><strong>Exactitud matemática:</strong> Python calcula holguras, Lead Times y proxy PPC sin alucinaciones.</span></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="ol-escena-escudo" class="ol-story-chapter is-left">
+          <div class="ol-story-card is-amber">
+            <div class="ol-story-kicker">02 · ESCUDO CIBER DLP + NORMATIVA RAG</div>
+            <h2 class="ol-story-title">Privacidad blindada y <span class="ol-hl-soft">trazabilidad criptográfica</span> en cada acta</h2>
+            <p class="ol-story-text">Al costado derecho gira la esfera normativa 3D. Antes de consultar a la IA, el escudo DLP redacta teléfonos, correos y nombres sensibles, y cada decisión queda sellada con SHA-256 + QR.</p>
+            <div class="ol-pillar-grid">
+              <div class="ol-pillar-row"><span class="ol-pillar-tag">DLP</span><span><strong>Cero fugas PII:</strong> sanitización local automática antes de invocar al modelo.</span></div>
+              <div class="ol-pillar-row"><span class="ol-pillar-tag">SHA</span><span><strong>Acta verificable:</strong> firma criptográfica SHA-256 + código QR listo para auditoría.</span></div>
+            </div>
+          </div>
+        </section>
+        """,
+        unsafe_allow_html=True,
     )
 
-    st.markdown(hero_html, unsafe_allow_html=True)
+
+def render_ai_thinking_pipeline(
+    placeholder=None,
+    label: str = "Ejecutando Escudo DLP → RAG RNE → Cálculo Determinista...",
+) -> None:
+    """Muestra el diagrama de nodos ramificado 1:1 mientras la IA procesa."""
+    target = placeholder if placeholder is not None else st
+    target.markdown(_build_pipeline_markup(label), unsafe_allow_html=True)
