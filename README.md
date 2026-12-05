@@ -2,75 +2,91 @@
 
 > **ConstruThon 2026 (AECODE)**  
 > **Eje Temático elegido:** **Eje 5 — Uso excesivo de la IA (*"Usar la IA sin perder el criterio profesional"*)**  
-> **App en vivo:** `[PEGA_AQUI_TU_URL_STREAMLIT]` · **Canal de campo móvil:** `@ObraLab_bot` (Telegram)
+> **Enlace principal en línea (24/7 — Streamlit Cloud):** `https://TU-APP-REAL.streamlit.app`  
+> **Canal móvil complementario de campo:** `@ObraLab_bot` en Telegram (límite operativo: 5 consultas/min por chat)
 
 ---
 
 ## 1. Problema
-En la gestión semanal de obras de edificación en Perú (Lookahead / sesiones ICE), los **residentes e ingenieros de producción** reciben reportes críticos dispersos por WhatsApp, correos, fotos y PDFs de laboratorio. Cuando recurren a chats de IA genéricos sin control para ahorrar tiempo, enfrentan tres riesgos graves:
-1. **Fuga de información sensible** (DNI, RUC, teléfonos, correos, GPS y credenciales) hacia modelos externos.
-2. **Alucinaciones en plazos, costos y normativa**, o respuestas manipulables por texto no confiable (*Prompt Injection*).
-3. **Falta de trazabilidad profesional**, derivando en restricciones no liberadas a tiempo, caídas de **PPC** y paralizaciones de cuadrilla con sobrecostos desde **S/ 2,400 por día** por frente detenido.
+En la gestión semanal de obras de edificación en Perú (Lookahead / sesiones ICE), los **residentes e ingenieros de producción** reciben reportes críticos dispersos por WhatsApp, correos, fotos y PDFs de laboratorio. Cuando pegan esos reportes en chats de IA genéricos sin control para ahorrar tiempo, enfrentan tres riesgos concretos:
+1. **Fuga de datos sensibles** (DNI, RUC, teléfonos, correos, GPS y credenciales) hacia modelos externos.
+2. **Errores silenciosos en fechas, categorías, plazos o normativa**, además de vulnerabilidad frente a *Prompt Injection* cuando se copian textos externos no confiables.
+3. **Pérdida de trazabilidad profesional**, lo que impide auditar de dónde salió cada cálculo o verificar si un acta fue alterada después de emitida.
 
 ## 2. Solución
-**ObraLab Guard** separa estrictamente lo que hace la IA de lo que decide la ingeniería mediante una **arquitectura híbrida verificable**:
+**ObraLab Guard** separa estrictamente la asistencia de IA del criterio del ingeniero y del cálculo matemático:
 - **Escudo preventivo (DLP + OWASP LLM01):** redacta PII/secretos y bloquea intentos de *Prompt Injection* antes de invocar al modelo, aislando `<normativa_oficial>` de `<datos_obra_no_confiables>`.
-- **RAG Normativo en modo solo lectura:** fuerza citas verificables exclusivamente contra 16 fragmentos curados de normativa pública peruana y estándares abiertos (RNE GE.030, E.060, G.050; Manual MTC; Plan BIM Perú MEF; ENIA 2026–2030; Ley N.° 29733; OWASP LLM).
-- **Motor determinista (0 % IA en números):** todas las holguras (`Días restantes − Lead Time`), fechas límite, PPC proyectado y exposición económica en Soles (`S/`) se calculan en Python puro y auditable.
-- **Human-in-the-Loop + Integridad SHA-256/QR:** el ingeniero edita y aprueba cada RFI antes de despachar alertas por Telegram/WhatsApp o sellar el acta con huella criptográfica verificable.
+- **RAG en modo solo lectura con resúmenes de fuentes oficiales:** consulta 16 resúmenes curados de normativa pública peruana y estándares abiertos con enlace directo al documento oficial para verificación humana.
+- **Cálculo determinista sobre entradas revisables por el ingeniero:** la IA extrae restricciones propuestas (fecha de inicio y categoría), el ingeniero **las revisa y corrige en una tabla editable antes del cálculo**, y Python calcula de forma determinista holguras (`Días hasta inicio − Lead Time`), fechas límite, PPC y exposición en Soles (`S/`).
+- **Integridad criptográfica SHA-256 + QR:** tras la aprobación humana de RFIs, el acta se sella con SHA-256 + QR para detectar cualquier alteración posterior.
 
 ## 3. Producto
-- **Plataforma Web (`app.py` en Streamlit Cloud):** centro operativo en vivo con 3 escenarios sintéticos listos para probar, ajuste interactivo de Lead Times y costo diario, matriz priorizada, verificador de alteración SHA-256 + QR y visor auditable de la base RAG.
-- **Bot de Campo (`bot_telegram.py` / `@ObraLab_bot`):** canal móvil sin fricción ni instalación adicional donde el residente envía texto, fotos o PDFs desde obra y recibe el análisis sanitizado por DLP con citas normativas.
+- **Aplicación Web Principal (Streamlit Cloud — 24/7):** incluye guía *Pruébalo en 30 segundos*, 3 escenarios sintéticos, botón de certificado multimodal sintético a 1 clic, tabla editable de fechas/categorías previa al cálculo, telemetría real de tokens/costo vía `resp.usage_metadata`, aviso inequívoco si entra en modo respaldo, simulador de impacto por decisión humana y verificador SHA-256/QR.
+- **Bot de Campo Complementario (`@ObraLab_bot`):** canal móvil en Telegram para enviar texto, fotos o PDFs desde obra con sanitización DLP, citas RAG y límite de **5 consultas/min por chat**.
 
 ---
 
-## 4. Métricas de Valor (3 Niveles)
-| Nivel | Indicador | Resultado medible en el producto |
+## 4. Componentes previos vs. construido hoy (Declaración Art. 6.6)
+En estricto cumplimiento de las bases de ConstruThon 2026 (Art. 6.6 y Art. 13.1), declaramos de forma transparente qué existía previamente y qué fue construido hoy, **sábado 5 de diciembre de 2026**:
+
+- **Librerías abiertas de terceros (`requirements.txt`):** `streamlit`, `google-genai`, `pydantic`, `pandas`, `qrcode`, `pillow`.
+- **Componentes propios previos reutilizados (base de práctica):**
+  - Estructura inicial del prototipo de pruebas (`ICE-Pilot` / pruebas previas en repositorio `prueba2`): expresiones regulares iniciales de redacción DLP (`cyber_shield.py`), estructura base del cálculo Lookahead (`ice_engine.py`) y conectividad inicial con Telegram Bot API (`bot_telegram.py`).
+- **Construido, rediseñado e integrado hoy (sábado 5 de diciembre de 2026):**
+  - Alineación completa al **Eje 5 (Uso excesivo de la IA)** anunciado en la apertura.
+  - Paso obligatorio de **validación humana editable (fecha y categoría) antes del cálculo determinista** (`app.py`).
+  - **Medición real de tokens y costo por análisis** mediante `resp.usage_metadata` y rotación automática de modelos ante errores `429`/`404` (`ai_auditor.py`).
+  - **Transparencia estricta de modo respaldo** (*aviso visible de resultados de ejemplo cuando no responde la IA en vivo*) en web y bot.
+  - **Comparativa en vivo** *Chat IA Genérico vs. ObraLab Guard*, **simulador de impacto por decisión humana**, **certificado multimodal sintético a 1 clic**, **límite de 5 consultas/min por chat** en Telegram, **suite de 6 pruebas unitarias** (`tests/test_verificacion.py`) y rediseño completo de interfaz (`ui_theme.py`, `assets/styles.css`).
+
+---
+
+## 5. Supuestos configurables, métricas a validar en piloto y costo real de API
+Para evitar cifras infladas sin medición de campo, diferenciamos lo que **ya se mide en vivo** de los **supuestos a validar en piloto**:
+
+| Nivel | Indicador | Estado / Naturaleza del dato |
 | :--- | :--- | :--- |
-| **Nivel 1 · Efecto Directo** | Tiempo de estructuración, privacidad y precisión matemática | De ~45 min manuales a **< 30 s**, con **0 fugas de PII/secretos** y **0 % alucinación en S/ y holguras**. |
-| **Nivel 2 · Impacto en Proceso** | Ciclo de detección y emisión de RFIs con sustento normativo | Emisión el mismo día antes de la sesión ICE con citas RNE/MTC/MEF y trazabilidad criptográfica SHA-256. |
-| **Nivel 3 · Impacto en Negocio** | Defensa de plazo (PPC) y sobrecostos evitados | Protege entre **S/ 9,600 y S/ 24,000+ semanales** en frentes críticos detenidos (base S/ 2,400/día). |
+| **Nivel 1 · Efecto Directo** | Tiempo de estructuración (meta `< 30 s` vs. `~45 min` manuales) y costo por análisis | Tiempo: **estimación a validar en piloto**. Costo de IA: **medido en vivo en cada ejecución** con `resp.usage_metadata` (tokens reales de entrada y salida mostrados en pantalla). |
+| **Nivel 2 · Proceso ICE** | Emisión de RFIs revisados con enlace normativo oficial y sello SHA-256 | **Funcional y verificable hoy** en el producto. |
+| **Nivel 3 · Impacto Negocio** | Defensa de PPC y sobrecostos evitados (base configurable `S/ 2,400/día`, referencia `S/ 9,600–24,000/sem`) | **Supuesto configurable en la barra lateral** y **estimación a validar en piloto** según la estructura de costos de cada obra. |
 
 ---
 
-## 5. Transparencia de IA: Dónde se usa IA y dónde NO
-| Capa del sistema | ¿Usa IA? | Tecnología / Módulo | Cómo lo verifica el ingeniero |
+## 6. Transparencia de IA: Dónde se usa IA y dónde NO
+| Capa del sistema | ¿Usa IA? | Tecnología / Módulo | Cómo lo verifica y corrige el ingeniero |
 | :--- | :--- | :--- | :--- |
 | Escudo DLP y bloqueo Prompt Injection | **No** | Expresiones regulares deterministas (`cyber_shield.py`) | Visor XML `<datos_obra_no_confiables>` en tiempo real. |
-| Recuperación normativa RAG | **No** | Motor léxico en modo solo lectura (`rag_engine.py` + `base_normativa.json`) | Enlace directo al documento oficial de MVCS/MTC/MEF/PCM/OWASP. |
-| Extracción multimodal y borrador RFI | **Sí** | Google Gemini (`gemini-4-hydrogen`, rotación automática a `gemini-3.1-flash-lite`) con esquema Pydantic (`ai_auditor.py`) | Cada restricción exige cita `norma_id` y pasa a revisión humana editable. |
-| Cálculo de holguras, PPC y riesgo (`S/`) | **No** | Motor determinista Python (`ice_engine.py`) | Fórmula explícita visible en cada tarjeta y KPI. |
+| Recuperación normativa RAG | **No** | Motor léxico en modo solo lectura (`rag_engine.py` + `base_normativa.json`) | Resúmenes de fuentes oficiales con enlace directo al documento original. |
+| Extracción multimodal y borrador RFI | **Sí** | Google Gemini (`gemini-4-hydrogen` / rotación a `gemini-3.1-flash-lite` y `gemini-2.5-flash`) con esquema Pydantic (`ai_auditor.py`) | Tabla editable de fechas/categorías previa al cálculo + banner con modelo y tokens reales (`usage_metadata`). |
+| Cálculo de holguras, PPC y riesgo (`S/`) | **No** | Motor determinista Python (`ice_engine.py`) | Fórmulas explícitas visibles en cada tarjeta y KPI. |
 | Integridad de actas | **No** | Hash SHA-256 canónico + QR (`cyber_shield.py`) | Simulador interactivo de alteración en la pestaña 2. |
 
 ---
 
-## 6. Alcance Real: Qué hace y qué NO hace (Viabilidad de Piloto)
-- **Qué SÍ hace:** ordena comunicaciones caóticas de obra en restricciones Lookahead priorizadas, cuantifica exposición económica en Soles, sugiere borradores de RFI citando normativa pública y verifica integridad documental.
-- **Qué NO hace:** no reemplaza el criterio ni la firma del Ingeniero Residente/Calculista/Supervisor, no ejecuta aprobaciones autónomas, no reemplaza ensayos de laboratorio ni incluye copias de normas comerciales de pago (NTP/ASTM/ISO 19650).
-- **Viabilidad y costos de piloto:** arquitectura ligera (6 dependencias open-source en Python, sin bases vectoriales costosas). Un piloto real en una obra mediana cuesta centavos diarios en tokens de Gemini API y funciona desde el navegador o Telegram sin cambiar la rutina del residente.
+## 7. Alcance Real: Qué hace y qué NO hace
+- **Qué SÍ hace:** sanitiza PII/secretos, bloquea inyecciones básicas OWASP LLM01, extrae restricciones propuestas desde texto/fotos/PDFs, permite corregir fechas y categorías antes del cálculo determinista, vincula resúmenes de fuentes oficiales verificables y sella actas con SHA-256 + QR.
+- **Qué NO hace:** no garantiza 0 % de error en la extracción de IA (por eso exige validación humana), no sustituye el criterio ni la firma del ingeniero residente/calculista/supervisor, no ejecuta aprobaciones autónomas ni copia normas comerciales cerradas (NTP/ASTM/ISO 19650).
 
 ---
 
-## 7. Cómo probarlo en 1 minuto
-1. Abre la URL en vivo de Streamlit Cloud y baja al **Centro de Decisiones**.
-2. Selecciona **01. Obra Edificación (WhatsApp)** o **02. Vaciado + Lluvia y Calidad** y pulsa **Analizar y priorizar con IA + RAG**. Mueve el deslizador de *Costo diario* en la barra lateral para ver el recálculo determinista inmediato.
-3. Selecciona **03. Prueba Ataque Prompt Injection** y pulsa **Analizar y priorizar con IA + RAG** para comprobar el bloqueo preventivo **OWASP LLM01**.
-4. Vuelve al escenario 01, edita un RFI, pulsa **Sellar Acta SHA-256 + QR** y altera el PPC en la pestaña **2. Escudo Ciber y QR** para ver la alerta de manipulación.
+## 8. Pruébalo en 1 minuto
+1. Abre la URL principal en Streamlit Cloud (funciona en ventana de incógnito sin login).
+2. Elige **01. Obra Edificación** o pulsa **Cargar certificado sintético (1 clic)** y haz clic en **Analizar y priorizar con IA + RAG**. Verifica el aviso verde `Procesado en vivo con [modelo]` y los tokens medidos.
+3. En **1.5 Validación Humana de Entradas**, cambia una **Fecha** o **Categoría** y confirma el recálculo inmediato de holguras, PPC y Soles.
+4. Prueba **03. Prueba Ataque Prompt Injection** (bloqueo OWASP LLM01) y luego vuelve al 01 para presionar **Sellar Acta SHA-256 + QR** y simular manipulación en la pestaña 2.
 
 ---
 
-## 8. Juego Limpio, Datos y Cumplimiento Legal
-- **Datos 100 % sintéticos:** todos los escenarios, RUC, DNI, correos y reportes son ficticios para validación algorítmica. Cero expedientes reales y cero secretos en el repositorio.
-- **Fuentes públicas oficiales permitidas:**
-  - MVCS — RNE Normas GE.030, E.060 y G.050
-  - MTC — Manual de Carreteras: Ensayo de Materiales (R.D. N.° 18-2016-MTC/14)
-  - MEF — Guía Nacional BIM (Plan BIM Perú)
-  - PCM / ANPD — ENIA 2026–2030 y Ley N.° 29733 (D.S. N.° 016-2024-JUS)
-  - OWASP Foundation — Top 10 for LLM & GenAI Applications
-- **Componentes de terceros declarados:** `streamlit`, `google-genai`, `pydantic`, `pandas`, `qrcode`, `pillow` (ver `requirements.txt`).
+## 9. Fuentes públicas oficiales (Resúmenes curados — verificar en el enlace)
+Todos los textos de `base_normativa.json` son **resúmenes curados de fuentes públicas oficiales** (verificar el texto íntegro en cada enlace oficial) y todos los reportes/certificados de prueba son **100 % sintéticos**:
+- MVCS — RNE Normas GE.030, E.060 y G.050
+- MTC — Manual de Carreteras: Ensayo de Materiales (R.D. N.° 18-2016-MTC/14)
+- MEF — Guía Nacional BIM (Plan BIM Perú)
+- PCM / ANPD — ENIA 2026–2030 y Ley N.° 29733 (D.S. N.° 016-2024-JUS)
+- OWASP Foundation — Top 10 for LLM & GenAI Applications
 
-## Despliegue local y en Streamlit Cloud
+## Ejecución local y pruebas verificables
 ```bash
 pip install -r requirements.txt
+python -m unittest discover -s tests -v
 streamlit run app.py

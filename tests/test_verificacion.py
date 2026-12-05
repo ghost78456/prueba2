@@ -78,3 +78,20 @@ class TestObraLabVerificacion(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+    def test_06_rate_limit_telegram_bloquea_sexta_consulta_en_un_minuto(self) -> None:
+        chat_prueba = 999888777
+        _HISTORIAL_POR_CHAT.pop(chat_prueba, None)
+        base_t = 1000.0
+        for i in range(5):
+            ok, espera = verificar_limite_chat(chat_prueba, ahora=base_t + i)
+            self.assertTrue(ok)
+            self.assertEqual(espera, 0)
+
+        ok_sexta, espera_sexta = verificar_limite_chat(chat_prueba, ahora=base_t + 10)
+        self.assertFalse(ok_sexta)
+        self.assertGreater(espera_sexta, 0)
+
+        # Pasados 61 segundos vuelve a permitir
+        ok_despues, _ = verificar_limite_chat(chat_prueba, ahora=base_t + 62)
+        self.assertTrue(ok_despues)
+        _HISTORIAL_POR_CHAT.pop(chat_prueba, None)

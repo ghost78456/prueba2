@@ -1,7 +1,7 @@
 """
-Bot bidireccional de Telegram para Obra Lab Guard / ICE-Pilot.
+Canal móvil complementario de Telegram para ObraLab Guard (@ObraLab_bot).
 Reutiliza cyber_shield, rag_engine y ai_auditor en memoria (sin Make ni logs de terceros).
-Soporta texto, fotos de obra y PDFs enviados desde el celular sin configuración para el usuario.
+Incluye límite de 5 consultas por minuto por chat para proteger la cuota de Gemini API.
 """
 
 import json
@@ -11,31 +11,53 @@ import time
 import urllib.parse
 import urllib.request
 from datetime import date
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from ai_auditor import dispatch_telegram_alert, extraer_restricciones_ia
 
 TELEGRAM_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
 GEMINI_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 
-if not TELEGRAM_TOKEN:
-    print("ERROR: Define TELEGRAM_BOT_TOKEN antes de iniciar el bot.")
-    sys.exit(1)
-
-BASE_URL = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}"
-FILE_BASE_URL = f"https://api.telegram.org/file/bot{TELEGRAM_TOKEN}"
 MAX_FILE_BYTES = 10 * 1024 * 1024  # 10 MB
+MAX_CONSULTAS_POR_MINUTO = 5
+VENTANA_SEGUNDOS = 60.0
+
+_HISTORIAL_POR_CHAT: Dict[int, List[float]] = {}
 
 
-def telegram_api(metodo: str, params: Dict[str, Any]) -> Dict[str, Any]:
+def verificar_limite_chat(chat_id: int, ahora: Optional[float] = None) -> Tuple[bool, int]:
+    """Permite máximo 5 consultas por minuto por chat_id; devuelve (permitido, espera_seg)."""
+    ts = time.monotonic() if ahora is None else ahora
+    previos = [t for t in _HISTORIAL_POR_CHAT.get(chat_id, []) if (ts - t) < VENTANA_SEGUNDOS]
+    if len(previos) >= MAX_CONSULTAS_POR_MINUTO:
+        espera = max(1, int(VENTANA_SEGUNDOS - (ts - previos[0])) + 1)
+        _HISTORIAL_POR_CHAT[chat_id] = previos
+        return False, espera
+
+    previos.append(ts)
+    _HISTORIAL_POR_CHAT[chat_id] = previos
+    return True, 0
+
+
+def _base_url(token: str) -> str:
+    return f"https://api.telegram.org/bot{token}"
+
+
+def _file_base_url(token: str) -> str:
+    return f"https://api.telegram.org/file/bot{token}"
+
+
+def telegram_api(metodo: str, params: Dict[str, Any], token: str = "") -> Dict[str, Any]:
+    tok = (token or TELEGRAM_TOKEN).strip()
     data = urllib.parse.urlencode(params).encode("utf-8")
-    req = urllib.request.Request(f"{BASE_URL}/{metodo}", data=data)
+    req = urllib.request.Request(f"{_base_url(tok)}/{metodo}", data=data)
     with urllib.request.urlopen(req, timeout=35) as resp:
         return json.loads(resp.read().decode("utf-8"))
 
 
-def descargar_adjunto(msg: Dict[str, Any]) -> Tuple[Optional[bytes], Optional[str], str]:
+def descargar_adjunto(msg: Dict[str, Any], token: str = "") -> Tuple[Optional[bytes], Optional[str], str]:
     """Descarga foto o PDF enviado desde Telegram para análisis multimodal."""
+    tok = (token or TELEGRAM_TOKEN).strip()
     file_id = None
     mime_type = None
     file_name = ""
@@ -56,12 +78,12 @@ def descargar_adjunto(msg: Dict[str, Any]) -> Tuple[Optional[bytes], Optional[st
     if not file_id:
         return None, None, ""
 
-    info = telegram_api("getFile", {"file_id": file_id})
+    info = telegram_api("getFile", {"file_id": file_id}, token=tok)
     file_path = info.get("result", {}).get("file_path")
     if not file_path:
         return None, None, ""
 
-    with urllib.request.urlopen(f"{FILE_BASE_URL}/{file_path}", timeout=25) as resp:
+    with urllib.request.urlopen(f"{_file_base_url(tok)}/{file_path}", timeout=25) as resp:
         return resp.read(), mime_type, file_name
 
 
@@ -88,18 +110,27 @@ def formatear_respuesta(resultado: Dict[str, Any]) -> str:
     num_rag = len(resultado.get("rag_fragments", []))
     resumen = resultado.get("resumen_operativo", "").strip()
     items = resultado.get("items", [])
+    es_fallback = bool(resultado.get("es_fallback"))
+    model_used = resultado.get("model_used", "desconocido")
+    usage = resultado.get("usage_info")
 
-    lineas = [
-        "ANALISIS TECNICO DE CAMPO (DLP + RAG)",
-        f"Escudo DLP: {redacciones} dato(s) sensible(s) protegidos antes de consultar la IA.",
-        f"Base normativa (solo lectura): {num_rag} fragmento(s) consultados.",
-    ]
+    lineas = ["ANALISIS TECNICO DE CAMPO — ObraLab Guard (DLP + RAG)"]
+    if es_fallback:
+        lineas.append("AVISO - MODO RESPALDO: resultados de ejemplo sintetico, NO generados desde tu texto con IA en vivo.")
+    else:
+        meta_txt = f"Procesado en vivo con {model_used}."
+        if usage:
+            meta_txt += f" Tokens: {usage['prompt_tokens']} in / {usage['output_tokens']} out (~US$ {usage['costo_usd_est']:.6f})."
+        lineas.append(meta_txt)
+
+    lineas.append(f"Escudo DLP: {redacciones} dato(s) sensible(s) protegidos antes de consultar la IA.")
+    lineas.append(f"Resúmenes normativos oficiales consultados (solo lectura): {num_rag}.")
 
     if resumen:
         lineas.append(f"\nResumen:\n{resumen}")
 
     if items:
-        lineas.append(f"\nRestricciones / Hallazgos ({len(items)}):")
+        lineas.append(f"\nRestricciones propuestas ({len(items)}) — validar fechas y categorias:")
         for idx, raw_item in enumerate(items[:5], 1):
             it = item_a_dict(raw_item)
             actividad = (
@@ -120,34 +151,39 @@ def formatear_respuesta(resultado: Dict[str, Any]) -> str:
 
             bloque = f"\n{idx}. {actividad} [{categoria}]"
             if norma:
-                bloque += f"\n   Norma: {norma}" + (f" ({seccion})" if seccion else "")
+                bloque += f"\n   Referencia normativa (verificar enlace): {norma}" + (f" ({seccion})" if seccion else "")
             if accion:
-                bloque += f"\n   Accion sugerida (requiere validacion): {accion}"
+                bloque += f"\n   Accion sugerida (requiere validacion humana): {accion}"
             lineas.append(bloque)
 
-    detalle = resultado.get("detalle", "")
-    if detalle:
-        lineas.append(f"\nEstado: {detalle}")
-
-    lineas.append("\nHuman-in-the-Loop: Este reporte es apoyo tecnico y no reemplaza la aprobacion del ingeniero.")
+    lineas.append("\nHuman-in-the-Loop: Este reporte es apoyo tecnico; la persona decide y verifica cada dato.")
     return "\n".join(lineas)
 
 
-def enviar_seguro(chat_id: int, texto: str) -> None:
-    res = dispatch_telegram_alert(str(chat_id), texto, TELEGRAM_TOKEN)
+def enviar_seguro(chat_id: int, texto: str, token: str = "") -> None:
+    tok = (token or TELEGRAM_TOKEN).strip()
+    res = dispatch_telegram_alert(str(chat_id), texto, tok)
     if not res.get("delivered"):
         print(f"Aviso de envio (chat {chat_id}): {res.get('message')}")
 
 
 def iniciar_bot() -> None:
-    # Limpia webhooks viejos (ej. si probaste Make) para evitar error 409 Conflict
-    telegram_api("deleteWebhook", {"drop_pending_updates": "true"})
-    print("Bot activo con cyber_shield + RAG + soporte multimodal. (Ctrl+C para detener)")
+    token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+    gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not token:
+        print("ERROR: Define TELEGRAM_BOT_TOKEN antes de iniciar el bot.")
+        sys.exit(1)
+
+    telegram_api("deleteWebhook", {"drop_pending_updates": "true"}, token=token)
+    print(
+        f"Bot activo (@ObraLab_bot) con cyber_shield + RAG + soporte multimodal "
+        f"(limite: {MAX_CONSULTAS_POR_MINUTO} consultas/min por chat). Ctrl+C para detener."
+    )
 
     offset = 0
     while True:
         try:
-            updates = telegram_api("getUpdates", {"offset": offset, "timeout": 25})
+            updates = telegram_api("getUpdates", {"offset": offset, "timeout": 25}, token=token)
             for upd in updates.get("result", []):
                 offset = upd["update_id"] + 1
                 msg = upd.get("message")
@@ -164,29 +200,41 @@ def iniciar_bot() -> None:
                 if texto.startswith("/start"):
                     enviar_seguro(
                         chat_id,
-                        "Hola. Envia un reporte de obra, una foto de campo o un PDF tecnico "
-                        "para analizar restricciones y normativa oficial al instante.\n"
-                        "Tus datos personales y credenciales se sanitizan automaticamente antes de consultar la IA.",
+                        "Hola. Soy el canal movil complementario de ObraLab Guard.\n"
+                        "Envia un reporte de obra, una foto de campo o un PDF tecnico "
+                        "para analizar restricciones con escudo DLP y resúmenes normativos oficiales.\n"
+                        f"Limite operativo: {MAX_CONSULTAS_POR_MINUTO} consultas por minuto por chat.",
+                        token=token,
                     )
                     continue
 
-                enviar_seguro(chat_id, "Procesando con escudo DLP y base normativa oficial...")
+                permitido, espera_seg = verificar_limite_chat(chat_id)
+                if not permitido:
+                    enviar_seguro(
+                        chat_id,
+                        f"Limite de uso alcanzado ({MAX_CONSULTAS_POR_MINUTO} consultas/min por chat para cuidar cuota API). "
+                        f"Intenta nuevamente en {espera_seg} segundos.",
+                        token=token,
+                    )
+                    continue
 
-                file_bytes, file_mime, file_name = descargar_adjunto(msg)
+                enviar_seguro(chat_id, "Procesando con escudo DLP y base normativa oficial...", token=token)
+
+                file_bytes, file_mime, file_name = descargar_adjunto(msg, token=token)
                 if not texto and file_bytes:
                     texto = "Analiza esta evidencia tecnica de obra adjunta y reporta hallazgos o incumplimientos normativos."
 
                 print(f"Chat {chat_id} | texto={len(texto)} chars | adjunto={file_name or 'ninguno'}")
                 resultado = extraer_restricciones_ia(
                     texto_crudo=texto,
-                    api_key=GEMINI_KEY,
+                    api_key=gemini_key,
                     fecha_hoy=date.today(),
                     uploaded_bytes=file_bytes,
                     uploaded_mime=file_mime,
                     uploaded_name=file_name,
                 )
                 respuesta = formatear_respuesta(resultado)
-                enviar_seguro(chat_id, respuesta)
+                enviar_seguro(chat_id, respuesta, token=token)
 
         except KeyboardInterrupt:
             print("\nBot detenido.")

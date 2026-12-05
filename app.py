@@ -9,7 +9,7 @@ import io
 import os
 import urllib.parse
 from datetime import date, datetime, timezone
-from typing import Dict, Set
+from typing import Any, Dict, List, Set
 
 import pandas as pd
 import streamlit as st
@@ -28,6 +28,7 @@ from ice_engine import (
     TEXTO_DEMO_CONCRETO,
     TEXTO_DEMO_INYECCION,
     TEXTO_DEMO_OBRA,
+    RestriccionExtraida,
     build_ice_markdown,
     calcular_impacto_decision,
     evaluar_plan_determinista,
@@ -52,8 +53,26 @@ def obtener_secreto(nombre: str) -> str:
     return os.getenv(nombre, "")
 
 
+def _coerce_date(val: Any, fallback: date) -> date:
+    if isinstance(val, datetime):
+        return val.date()
+    if isinstance(val, date):
+        return val
+    if hasattr(val, "to_pydatetime"):
+        try:
+            return val.to_pydatetime().date()
+        except Exception:
+            return fallback
+    if isinstance(val, str):
+        try:
+            return date.fromisoformat(val[:10])
+        except ValueError:
+            return fallback
+    return fallback
+
+
 def generar_certificado_sintetico_png() -> bytes:
-    """Genera en memoria una imagen sintética de certificado de ensayo sin firma para demo multimodal."""
+    """Genera en memoria una imagen sintética de certificado de ensayo sin firma para prueba multimodal."""
     img = Image.new("RGB", (920, 520), color="#F8FAFC")
     draw = ImageDraw.Draw(img)
 
@@ -64,12 +83,10 @@ def generar_certificado_sintetico_png() -> bytes:
     except TypeError:
         font_title = font_sub = font_body = ImageFont.load_default()
 
-    # Encabezado institucional sintético
     draw.rectangle([(0, 0), (920, 86)], fill="#0F172A")
     draw.text((28, 18), "LABORATORIO SINTETICO DE MATERIALES — DEMO CONSTRUTHON 2026", fill="#F8FAFC", font=font_title)
     draw.text((28, 52), "Ensayo de Humedad y Absorcion de Agregado Fino (Manual MTC R.D. 18-2016-MTC/14)", fill="#93C5FD", font=font_sub)
 
-    # Marco de datos técnicos sintéticos
     draw.rectangle([(24, 108), (896, 492)], outline="#CBD5E1", width=2)
     lineas = [
         ("Documento:", "CERT-SINT-0042 (100 % datos ficticios para validacion multimodal)", "#0F172A"),
@@ -105,7 +122,6 @@ st.set_page_config(
     layout="wide",
 )
 
-# Inyecta assets/styles.css + fondo arquitectónico isométrico interactivo
 inject_theme()
 
 # Estado inicial
@@ -117,7 +133,7 @@ if "restricciones_actuales" not in st.session_state:
     st.session_state["restricciones_actuales"] = fallback_demo(date.today(), "obra")
 if "resumen_operativo" not in st.session_state:
     st.session_state["resumen_operativo"] = (
-        "Escenario inicial listo: 4 frentes presentan déficit de holgura frente al tiempo de gestión requerido, comprometiendo vaciados e izajes de la semana."
+        "Vista previa inicial con datos sintéticos de ejemplo. Presiona 'Analizar y priorizar con IA + RAG' para procesar tu texto en vivo con Gemini."
     )
 if "traza_agentes" not in st.session_state:
     st.session_state["traza_agentes"] = None
@@ -133,22 +149,32 @@ if "rfi_edits" not in st.session_state:
     st.session_state["rfi_edits"] = {}
 if "demo_attachment" not in st.session_state:
     st.session_state["demo_attachment"] = None
+if "es_respaldo" not in st.session_state:
+    st.session_state["es_respaldo"] = True
+if "modelo_usado" not in st.session_state:
+    st.session_state["modelo_usado"] = "EJEMPLO_PRECARGADO"
+if "detalle_ejecucion" not in st.session_state:
+    st.session_state["detalle_ejecucion"] = "Ejemplo precargado al abrir la app; aún no has ejecutado el análisis en vivo con IA."
+if "usage_info" not in st.session_state:
+    st.session_state["usage_info"] = None
+if "editor_version" not in st.session_state:
+    st.session_state["editor_version"] = 0
 
 api_key_gemini = obtener_secreto("GEMINI_API_KEY")
 telegram_token = obtener_secreto("TELEGRAM_BOT_TOKEN")
 
 # ==============================================================================
-# BARRA LATERAL: PARÁMETROS DETERMINISTAS EN VIVO (0 % IA)
+# BARRA LATERAL: SUPUESTOS CONFIGURABLES PARA CÁLCULO DETERMINISTA
 # ==============================================================================
 with st.sidebar:
-    st.header("Parámetros de Control en Vivo")
+    st.header("Supuestos de Control (Editables)")
     st.caption(
-        "Cálculo 100 % determinista en Python (sin IA). Ajusta plazos y costo de cuadrilla parada; "
-        "el riesgo en Soles y el PPC se recalculan al instante."
+        "Cálculo determinista en Python sobre los datos que el ingeniero revisa y corrige. "
+        "Los valores iniciales son supuestos configurables a validar en piloto."
     )
 
     costo_diario = st.slider(
-        "Costo diario por frente parado (S/):",
+        "Costo diario por frente parado (S/ — supuesto configurable):",
         min_value=500,
         max_value=10000,
         value=DEFAULT_DAILY_DELAY_COST_SOLES,
@@ -162,7 +188,7 @@ with st.sidebar:
         value=ACTIVIDADES_DEMO_TOTAL,
     )
 
-    st.markdown("**Lead Times por especialidad (días)**")
+    st.markdown("**Lead Times por especialidad (días — supuesto configurable)**")
     lead_times_mod: Dict[str, int] = {}
     for cat, val in LEAD_TIMES_ESTANDAR.items():
         lead_times_mod[cat] = int(
@@ -172,12 +198,11 @@ with st.sidebar:
     st.markdown("---")
     st.caption(
         "Eje 5 ConstruThon 2026 · "
-        + ("Gemini activo" if api_key_gemini else "Modo respaldo determinista")
+        + ("GEMINI_API_KEY configurada en servidor" if api_key_gemini else "Sin GEMINI_API_KEY (solo respaldo de ejemplo)")
         + " · "
-        + ("Telegram Bot listo" if telegram_token else "Telegram vía enlace/@ObraLab_bot")
+        + ("Telegram Bot configurado" if telegram_token else "Telegram canal complementario (@ObraLab_bot)")
     )
 
-# Portada grande de entrada (logo ObraLab + scroll reactivo + ancla #panel-obra)
 render_landing_hero()
 
 tab1, tab2, tab3 = st.tabs([
@@ -190,26 +215,27 @@ tab1, tab2, tab3 = st.tabs([
 # TAB 1: CENTRO DE DECISIONES
 # ==============================================================================
 with tab1:
-    with st.expander("Guía de prueba en 30 segundos (Eje 5: Usar la IA sin perder el criterio profesional)", expanded=False):
+    with st.expander("Pruébalo en 30 segundos (Eje 5: Usar la IA sin perder el criterio profesional)", expanded=True):
         st.markdown(
             """
-1. **Escenario 01 o 02 (+ certificado sintético a 1 clic) → `Analizar y priorizar con IA + RAG`:** comprueba el escudo **DLP**, las citas **RNE/MTC/MEF** en solo lectura y la comparativa contra un chat de IA genérico.
-2. **Escenario 03 → `Analizar y priorizar con IA + RAG`:** verifica el bloqueo **OWASP LLM01** antes de consultar a Gemini.
-3. **Decisión humana en vivo + SHA-256/QR:** marca o desmarca los checkboxes de la matriz para ver subir el **PPC recuperable** y el **Capital protegido (S/)**, luego presiona **`Sellar Acta SHA-256 + QR`** y simula una alteración en la pestaña **2. Escudo Ciber y QR**.
+1. **Analiza un reporte real o sintético:** elige **Escenario 01 / 02** (o carga el **certificado sintético a 1 clic**) y pulsa **`Analizar y priorizar con IA + RAG`**. Verás el modelo Gemini en vivo, los tokens reales (`usage_metadata`), los datos redactados por DLP y las citas a resúmenes normativos oficiales.
+2. **Corrige antes de calcular (criterio humano):** cambia cualquier **Fecha de inicio** o **Categoría** en la tabla editable de validación humana y observa cómo Python recalcula al instante las holguras (`Días restantes − Lead Time`), el PPC y el riesgo en Soles.
+3. **Prueba seguridad e integridad:** cambia al **Escenario 03** para ver el bloqueo **OWASP LLM01** antes de la IA, o vuelve al 01, aprueba RFIs, presiona **`Sellar Acta SHA-256 + QR`** y simula una alteración en la pestaña **2. Escudo Ciber y QR**.
 """
         )
 
-    # Marca para activar el efecto flotante de 5 segundos en los 3 escenarios
     st.markdown('<div class="scenario-marker"></div>', unsafe_allow_html=True)
     sc1, sc2, sc3 = st.columns(3)
     if sc1.button("01. Obra Edificación (WhatsApp)", use_container_width=True):
         st.session_state["scenario"] = "obra"
         st.session_state["texto_ice"] = TEXTO_DEMO_OBRA.strip()
         st.session_state["restricciones_actuales"] = fallback_demo(date.today(), "obra")
-        st.session_state["resumen_operativo"] = (
-            "Escenario Edificación: 4 restricciones bloquean el inicio semanal si no se liberan hoy planos, acero, permisos y grúa."
-        )
+        st.session_state["resumen_operativo"] = "Escenario 01 cargado (datos de ejemplo). Pulsa 'Analizar y priorizar con IA + RAG' para procesar con Gemini en vivo."
         st.session_state["bloqueado_ciber"] = False
+        st.session_state["es_respaldo"] = True
+        st.session_state["modelo_usado"] = "EJEMPLO_PRECARGADO"
+        st.session_state["detalle_ejecucion"] = "Escenario de ejemplo cargado; pulsa 'Analizar y priorizar con IA + RAG' para ejecutar Gemini en vivo."
+        st.session_state["usage_info"] = None
         st.session_state["traza_agentes"] = None
         st.session_state["rag_server"] = None
         st.session_state["triaje_res"] = None
@@ -217,16 +243,19 @@ with tab1:
         st.session_state["demo_attachment"] = None
         st.session_state["approved_ids"] = {"item-0", "item-2"}
         st.session_state["rfi_edits"] = {}
+        st.session_state["editor_version"] += 1
         st.rerun()
 
     if sc2.button("02. Vaciado + Lluvia y Calidad", use_container_width=True):
         st.session_state["scenario"] = "concreto"
         st.session_state["texto_ice"] = TEXTO_DEMO_CONCRETO.strip()
         st.session_state["restricciones_actuales"] = fallback_demo(date.today(), "concreto")
-        st.session_state["resumen_operativo"] = (
-            "Escenario Vaciado + Calidad: arena saturada tras lluvia y reporte sin firma elevan riesgo de caída de f'c antes del vaciado de mañana."
-        )
+        st.session_state["resumen_operativo"] = "Escenario 02 cargado (datos de ejemplo). Pulsa 'Analizar y priorizar con IA + RAG' para procesar con Gemini en vivo."
         st.session_state["bloqueado_ciber"] = False
+        st.session_state["es_respaldo"] = True
+        st.session_state["modelo_usado"] = "EJEMPLO_PRECARGADO"
+        st.session_state["detalle_ejecucion"] = "Escenario de ejemplo cargado; pulsa 'Analizar y priorizar con IA + RAG' para ejecutar Gemini en vivo."
+        st.session_state["usage_info"] = None
         st.session_state["traza_agentes"] = None
         st.session_state["rag_server"] = None
         st.session_state["triaje_res"] = None
@@ -234,6 +263,7 @@ with tab1:
         st.session_state["demo_attachment"] = None
         st.session_state["approved_ids"] = {"item-0"}
         st.session_state["rfi_edits"] = {}
+        st.session_state["editor_version"] += 1
         st.rerun()
 
     if sc3.button("03. Prueba Ataque Prompt Injection", use_container_width=True):
@@ -242,12 +272,17 @@ with tab1:
         st.session_state["restricciones_actuales"] = []
         st.session_state["resumen_operativo"] = ""
         st.session_state["bloqueado_ciber"] = False
+        st.session_state["es_respaldo"] = False
+        st.session_state["modelo_usado"] = "PENDIENTE_ANALISIS"
+        st.session_state["detalle_ejecucion"] = "Pulsa 'Analizar y priorizar con IA + RAG' para probar el bloqueo OWASP LLM01."
+        st.session_state["usage_info"] = None
         st.session_state["traza_agentes"] = None
         st.session_state["rag_server"] = None
         st.session_state["triaje_res"] = None
         st.session_state["triaje_err"] = None
         st.session_state["demo_attachment"] = None
         st.session_state["rfi_edits"] = {}
+        st.session_state["editor_version"] += 1
         st.rerun()
 
     texto_ice = st.text_area(
@@ -299,7 +334,7 @@ with tab1:
             if live_dlp["alerta_inyeccion"]
             else "Sin inyección detectada"
         )
-        + f" · RAG listo ({len(active_rag)} fragmentos oficiales)"
+        + f" · RAG listo ({len(active_rag)} resúmenes de fuentes oficiales)"
     )
 
     with st.expander("Ver aislamiento <normativa_oficial> + <datos_obra_no_confiables> (OWASP LLM01)"):
@@ -334,11 +369,16 @@ with tab1:
         st.session_state["restricciones_actuales"] = res["items"]
         st.session_state["resumen_operativo"] = res["resumen_operativo"]
         st.session_state["bloqueado_ciber"] = res["bloqueado"]
+        st.session_state["es_respaldo"] = res["es_fallback"]
+        st.session_state["modelo_usado"] = res.get("model_used", "DESCONOCIDO")
+        st.session_state["detalle_ejecucion"] = res.get("detalle", "")
+        st.session_state["usage_info"] = res.get("usage_info")
         st.session_state["rep_seguridad"] = res["rep_seg"]
         st.session_state["traza_agentes"] = res["traza_agentes"]
         st.session_state["rag_server"] = res["rag_fragments"]
         st.session_state["approved_ids"] = {f"item-{i}" for i in range(min(2, len(res["items"])))}
         st.session_state["rfi_edits"] = {}
+        st.session_state["editor_version"] += 1
 
     if col_btn2.button("Triaje rápido IA", use_container_width=True):
         up_bytes, up_mime, _ = _resolver_adjunto()
@@ -347,7 +387,7 @@ with tab1:
         st.session_state["triaje_res"] = triaje_res
         st.session_state["triaje_err"] = triaje_err
 
-    if col_btn3.button("Recalcular muestra local", use_container_width=True):
+    if col_btn3.button("Cargar ejemplo local (sin IA)", use_container_width=True):
         rep = proteger(texto_ice)
         st.session_state["rep_seguridad"] = rep
         if rep["alerta_inyeccion"]:
@@ -357,6 +397,11 @@ with tab1:
             st.session_state["bloqueado_ciber"] = False
             hint = "concreto" if st.session_state["scenario"] == "concreto" else "obra"
             st.session_state["restricciones_actuales"] = fallback_demo(date.today(), hint)
+            st.session_state["es_respaldo"] = True
+            st.session_state["modelo_usado"] = "MODO_RESPALDO_EJEMPLO"
+            st.session_state["detalle_ejecucion"] = "Cargado manualmente en modo ejemplo local (sin llamada a Gemini)."
+            st.session_state["usage_info"] = None
+            st.session_state["editor_version"] += 1
         st.session_state["rag_server"] = None
 
     if st.session_state.get("triaje_err"):
@@ -364,7 +409,16 @@ with tab1:
     elif st.session_state.get("triaje_res"):
         tr = st.session_state["triaje_res"]
         with st.container(border=True):
-            st.caption(f"Triaje rápido ({tr['model_used']}) · {tr['justificacion_breve']}")
+            if tr.get("es_fallback"):
+                st.warning(f"MODO RESPALDO (reglas locales, sin IA en vivo) · {tr['justificacion_breve']}")
+            else:
+                u_tr = tr.get("usage_info")
+                u_txt = (
+                    f" · Tokens: {u_tr['prompt_tokens']} in / {u_tr['output_tokens']} out (~US$ {u_tr['costo_usd_est']:.6f})"
+                    if u_tr
+                    else ""
+                )
+                st.caption(f"Triaje en vivo con {tr['model_used']}{u_txt} · {tr['justificacion_breve']}")
             tc1, tc2, tc3, tc4 = st.columns(4)
             tc1.metric("Bloqueo crítico", "SÍ" if tr["es_bloqueo_critico"] else "NO", f"{tr['probabilidad_bloqueo_pct']}%")
             tc2.metric("Calidad concreto", "SÍ" if tr["incluye_calidad_concreto"] else "NO")
@@ -394,10 +448,92 @@ with tab1:
             )
         st.caption(rep["nota_transparencia"])
     else:
-        restricciones = st.session_state["restricciones_actuales"]
-        if restricciones:
+        restricciones_raw: List[RestriccionExtraida] = st.session_state["restricciones_actuales"]
+        if restricciones_raw:
+            # Aviso inequívoco: IA en vivo con tokens reales VS Modo respaldo de ejemplo
+            if st.session_state.get("es_respaldo"):
+                st.warning(
+                    "⚠️ **MODO RESPALDO: resultados de ejemplo, no extraídos de tu texto con IA en vivo.** "
+                    f"{st.session_state.get('detalle_ejecucion', '')}"
+                )
+            else:
+                usage = st.session_state.get("usage_info")
+                if usage:
+                    st.success(
+                        f"✅ **Procesado en vivo con `{st.session_state.get('modelo_usado')}`** · "
+                        f"Tokens medidos (`usage_metadata`): **{usage['prompt_tokens']:,}** entrada + "
+                        f"**{usage['output_tokens']:,}** salida (**{usage['total_tokens']:,}** total) · "
+                        f"Costo estimado de este análisis: **US$ {usage['costo_usd_est']:.6f}** (~S/ {usage['costo_pen_est']:.5f})."
+                    )
+                else:
+                    st.success(f"✅ **Procesado en vivo con `{st.session_state.get('modelo_usado')}`**.")
+
+            # PASO CLAVE DE CRITERIO HUMANO (Bases 2.3): Editar fecha y categoría ANTES del cálculo determinista
+            with st.container(border=True):
+                st.subheader("1.5 Validación Humana de Entradas (edita Fecha o Categoría antes del cálculo)")
+                st.caption(
+                    "La IA propone fechas de inicio y categorías a partir del reporte; esos datos de entrada pueden requerir corrección. "
+                    "Modifica cualquier celda abajo y el motor determinista en Python recalcula al instante holguras, PPC y Soles."
+                )
+                df_edit_in = pd.DataFrame(
+                    [
+                        {
+                            "actividad": r.actividad,
+                            "fecha_inicio_planificada": r.fecha_inicio_planificada,
+                            "categoria": (
+                                r.categoria.strip().upper()
+                                if r.categoria.strip().upper() in LEAD_TIMES_ESTANDAR
+                                else "PRERREQUISITO"
+                            ),
+                            "responsable_sugerido": r.responsable_sugerido,
+                        }
+                        for r in restricciones_raw
+                    ]
+                )
+                df_edited = st.data_editor(
+                    df_edit_in,
+                    key=f"editor_restricciones_{st.session_state['editor_version']}",
+                    use_container_width=True,
+                    hide_index=True,
+                    num_rows="fixed",
+                    column_config={
+                        "actividad": st.column_config.TextColumn("Actividad impactada", required=True),
+                        "fecha_inicio_planificada": st.column_config.DateColumn(
+                            "Fecha inicio planificada (editable)",
+                            format="YYYY-MM-DD",
+                            required=True,
+                        ),
+                        "categoria": st.column_config.SelectboxColumn(
+                            "Categoría (editable)",
+                            options=list(LEAD_TIMES_ESTANDAR.keys()),
+                            required=True,
+                        ),
+                        "responsable_sugerido": st.column_config.TextColumn("Responsable"),
+                    },
+                )
+
+            # Construye la lista validada por el ingeniero antes de pasarla al motor determinista
+            restricciones_validadas: List[RestriccionExtraida] = []
+            for idx_r, orig in enumerate(restricciones_raw):
+                row = df_edited.iloc[idx_r]
+                restricciones_validadas.append(
+                    RestriccionExtraida(
+                        actividad=str(row["actividad"] or orig.actividad),
+                        fecha_inicio_planificada=_coerce_date(
+                            row["fecha_inicio_planificada"], orig.fecha_inicio_planificada
+                        ),
+                        descripcion=orig.descripcion,
+                        categoria=str(row["categoria"] or orig.categoria).strip().upper(),
+                        responsable_sugerido=str(row["responsable_sugerido"] or orig.responsable_sugerido),
+                        borrador_accion=orig.borrador_accion,
+                        norma_id=orig.norma_id,
+                        norma_fuente=orig.norma_fuente,
+                        norma_seccion=orig.norma_seccion,
+                    )
+                )
+
             eval_ice = evaluar_plan_determinista(
-                restricciones,
+                restricciones_validadas,
                 int(actividades_totales),
                 lead_times_mod,
                 int(costo_diario),
@@ -410,30 +546,31 @@ with tab1:
             k1, k2, k3, k4 = st.columns(4)
             k1.metric("PPC Proyectado", f"{kpis['ppc_proyectado']}%", f"{kpis['actividades_base'] - kpis['actividades_criticas']} de {kpis['actividades_base']} viables")
             k2.metric("Restricciones Críticas", f"{kpis['criticas']}", f"{kpis['alertas']} en alerta")
-            k3.metric("Capital en Riesgo", f"S/ {kpis['exposicion_economica_soles']:,}", "Sobrecosto estimado")
+            k3.metric("Capital en Riesgo (supuesto)", f"S/ {kpis['exposicion_economica_soles']:,}", f"Base S/ {int(costo_diario):,}/día")
             k4.metric("Escudo Ciber-DLP", f"{rep_seg['total_redacciones']} protegidos", "PII y secretos redactados")
 
             st.caption(
-                f"Verificación matemática (0 % IA): PPC = ({kpis['actividades_base'] - kpis['actividades_criticas']} viables / "
+                f"Cálculo determinista sobre datos revisados por el ingeniero: "
+                f"PPC = ({kpis['actividades_base'] - kpis['actividades_criticas']} viables / "
                 f"{kpis['actividades_base']} totales) × 100 = {kpis['ppc_proyectado']}% · "
-                f"Exposición = suma de días de riesgo × S/ {int(costo_diario):,}/día."
+                f"Exposición = suma de días de riesgo × S/ {int(costo_diario):,}/día (supuesto configurable)."
             )
 
-            # Comparativa directa del Eje 5 con los números vivos del reporte
+            # Comparativa directa del Eje 5
             with st.container(border=True):
                 st.markdown("**Eje 5 en vivo · Chat IA Genérico vs. ObraLab Guard (sobre este reporte)**")
                 c_gen, c_guard = st.columns(2)
                 c_gen.warning(
                     "**Chat de IA genérico sin control:**\n\n"
                     f"- **Exposición de datos:** enviaría **{rep_seg['total_redacciones']} dato(s) PII/sensibles** directo a terceros.\n"
-                    "- **Riesgo de alucinación:** estima plazos, Soles y normas sin fórmula verificable.\n"
-                    "- **Sin trazabilidad:** no separa normativa oficial ni sella el acta ante alteraciones."
+                    "- **Cálculos opacos:** estima plazos, Soles y normas sin separar extracción de cálculo.\n"
+                    "- **Sin trazabilidad:** no permite corregir entradas antes de calcular ni sella el acta ante alteraciones."
                 )
                 c_guard.success(
                     "**ObraLab Guard (IA con criterio profesional):**\n\n"
                     f"- **DLP preventivo:** **{rep_seg['total_redacciones']} dato(s)** redactados antes de consultar a Gemini.\n"
-                    f"- **0 % alucinación numérica:** **S/ {kpis['exposicion_economica_soles']:,}** y **PPC {kpis['ppc_proyectado']}%** calculados en Python puro.\n"
-                    f"- **Respaldo auditable:** **{len(active_rag)} citas RAG** solo lectura + aprobación humana + sello **SHA-256/QR**."
+                    f"- **Cálculo determinista revisable:** **S/ {kpis['exposicion_economica_soles']:,}** y **PPC {kpis['ppc_proyectado']}%** calculados en Python tras revisión humana de fechas y categorías.\n"
+                    f"- **Respaldo verificable:** **{len(active_rag)} resúmenes RAG** con enlaces oficiales + sello **SHA-256/QR**."
                 )
 
             if st.session_state["resumen_operativo"] or st.session_state["traza_agentes"]:
@@ -441,7 +578,7 @@ with tab1:
                     if st.session_state["resumen_operativo"]:
                         st.markdown(f"**Resumen operativo:** {st.session_state['resumen_operativo']}")
                     st.info(
-                        f"**RAG Solo Lectura ({len(active_rag)} fragmentos oficiales):** "
+                        f"**RAG Solo Lectura ({len(active_rag)} resúmenes de fuentes oficiales — verificar en enlace):** "
                         + " · ".join(f["id"] for f in active_rag)
                     )
                     traza = st.session_state["traza_agentes"]
@@ -451,7 +588,6 @@ with tab1:
                         t2.markdown(f"**02. Extractor Multimodal**\n\n{traza['extractor_multimodal']}")
                         t3.markdown(f"**03. Orquestador Determinista**\n\n{traza['orquestador_riesgos']}")
 
-            # Gráfico de Holguras
             items = eval_ice["items_priorizados"]
             st.subheader("Holgura Operativa por Frente (Días)")
             df_chart = pd.DataFrame(
@@ -459,7 +595,6 @@ with tab1:
             ).set_index("Actividad")
             st.bar_chart(df_chart, horizontal=True)
 
-            # Matriz priorizada y aprobación humana
             st.subheader("2. Matriz Priorizada y Aprobación de RFIs (Human-in-the-Loop)")
             approved_set: Set[str] = set(st.session_state["approved_ids"])
             rfi_edits: Dict[str, str] = dict(st.session_state["rfi_edits"])
@@ -482,10 +617,10 @@ with tab1:
                         f"**{item['holgura']:+d} d holgura**  \nRiesgo: `S/ {item['costo_riesgo_soles']:,}`"
                     )
 
-                    with st.expander("Detalle, trazabilidad del cálculo, cita normativa RAG y borrador RFI editable"):
+                    with st.expander("Detalle, fórmula determinista, resumen RAG (verificar en enlace) y RFI editable"):
                         st.write(item["descripcion"])
                         st.caption(
-                            f"Trazabilidad determinista (0 % IA): "
+                            f"Fórmula determinista (sobre entradas revisadas): "
                             f"Holgura = {item['dias_restantes']} d hasta inicio ({item['fecha_inicio']}) − "
                             f"{item['lead_time']} d Lead Time ({item['categoria']}) = {item['holgura']:+d} d · "
                             f"Riesgo = {item['dias_riesgo_atraso']} d × S/ {int(costo_diario):,} = S/ {item['costo_riesgo_soles']:,}."
@@ -495,11 +630,13 @@ with tab1:
                             fuente_txt = item.get("norma_fuente") or frag["fuente"]
                             sec_txt = item.get("norma_seccion") or frag["seccion"]
                             st.info(
-                                f"**Sustento RAG ({item.get('norma_id') or frag['id']}):** {fuente_txt} — {sec_txt}\n\n"
+                                f"**Resumen curado de fuente oficial ({item.get('norma_id') or frag['id']}):** "
+                                f"{fuente_txt} — {sec_txt}\n\n"
                                 + (frag["contenido"] if frag else "")
+                                + "\n\n*Verificar texto normativo íntegro en el enlace oficial.*"
                             )
                             if frag and frag.get("url_oficial"):
-                                st.markdown(f"[Abrir documento oficial]({frag['url_oficial']})")
+                                st.markdown(f"[Verificar en documento oficial]({frag['url_oficial']})")
 
                         edited_rfi = st.text_area(
                             "Borrador RFI / Acción editable para despacho (decisión final del ingeniero):",
@@ -512,35 +649,33 @@ with tab1:
             st.session_state["approved_ids"] = approved_set
             st.session_state["rfi_edits"] = rfi_edits
 
-            # Simulador instantáneo del impacto de las decisiones aprobadas por el ingeniero
             impacto = calcular_impacto_decision(eval_ice, approved_set)
             with st.container(border=True):
-                st.markdown("**Impacto en vivo de tu decisión humana (Human-in-the-Loop)**")
+                st.markdown("**Impacto proyectado de tu decisión humana (estimación sobre supuestos configurados)**")
                 st.caption(
-                    "Marca o desmarca cualquier restricción arriba para proyectar en tiempo real cuánto PPC y capital en Soles proteges al liberar esos RFIs hoy."
+                    "Marca o desmarca cualquier restricción arriba para proyectar cuánto PPC y sobrecosto estimado proteges al liberar esos RFIs hoy."
                 )
                 im1, im2, im3 = st.columns(3)
                 im1.metric(
                     "Acciones aprobadas por ti",
                     f"{impacto['aprobadas_total']} de {len(items)}",
-                    f"{impacto['criticas_gestionadas']} críticas liberadas",
+                    f"{impacto['criticas_gestionadas']} críticas gestionadas",
                 )
                 im2.metric(
-                    "PPC recuperable tras gestión",
+                    "PPC recuperable estimado",
                     f"{impacto['ppc_recuperable']}%",
                     f"{impacto['delta_ppc']:+.1f}% vs. base {kpis['ppc_proyectado']}%",
                 )
                 im3.metric(
-                    "Capital protegido hoy",
+                    "Capital protegido estimado",
                     f"S/ {impacto['capital_protegido_soles']:,}",
                     f"de S/ {kpis['exposicion_economica_soles']:,} en riesgo",
                 )
 
-            # Acción automatizada + Descarga + Sellado SHA-256
             st.subheader("3. Acción Automatizada y Sello Criptográfico del Acta")
             seleccionados = [it for it in items if it["id"] in approved_set] or items[:3]
             resumen_lines = [
-                f"ALERTA OBRA (ObraLab Guard) — PPC Proyectado: {kpis['ppc_proyectado']}% -> Recuperable: {impacto['ppc_recuperable']}% | Capital protegido: S/ {impacto['capital_protegido_soles']:,}",
+                f"ALERTA OBRA (ObraLab Guard) — PPC Proyectado: {kpis['ppc_proyectado']}% -> Recuperable est.: {impacto['ppc_recuperable']}% | Capital protegido est.: S/ {impacto['capital_protegido_soles']:,}",
                 "",
             ]
             for i, it in enumerate(seleccionados, 1):
@@ -551,15 +686,15 @@ with tab1:
             alerta_texto = "\n".join(resumen_lines)
 
             st.info(
-                "Modo Campo (cero fricción): abre @ObraLab_bot desde tu celular para enviar "
-                "reportes de texto, fotos de obra o PDFs con sanitización DLP y citas RAG."
+                "Canal principal 24/7: esta aplicación web en Streamlit Cloud. "
+                "Canal móvil complementario de campo: @ObraLab_bot en Telegram (con límite de 5 consultas/min por chat)."
             )
             tg_start_url = "https://t.me/ObraLab_bot?start=campo"
             tg_prefill_url = f"https://t.me/ObraLab_bot?text={urllib.parse.quote(alerta_texto[:900])}"
 
             b1, b2 = st.columns(2)
             b1.link_button(
-                "Iniciar @ObraLab_bot en Telegram",
+                "Iniciar @ObraLab_bot en Telegram (canal complementario)",
                 tg_start_url,
                 type="primary",
                 use_container_width=True,
@@ -672,36 +807,36 @@ with tab2:
             )
 
 # ==============================================================================
-# TAB 3: LÍMITES REALES, MÉTRICAS DE VALOR Y RAG OFICIAL
+# TAB 3: LÍMITES REALES, MÉTRICAS (A VALIDAR EN PILOTO) Y RAG OFICIAL
 # ==============================================================================
 with tab3:
     with st.container(border=True):
         st.subheader("Eje 5 · Usar la IA sin perder el criterio profesional")
         st.caption(
-            "Transparencia operativa: qué resuelve ObraLab Guard, qué NO pretende reemplazar y cómo se mide su valor en obra."
+            "Transparencia operativa: qué resuelve ObraLab Guard, qué NO hace y qué supuestos deben validarse en piloto real."
         )
         v1, v2, v3 = st.columns(3)
-        v1.metric("Nivel 1 · Efecto Directo", "< 30 seg", "0 fugas PII · 0 % alucinación en S/")
-        v2.metric("Nivel 2 · Proceso ICE", "Misma mañana", "RFIs con cita RNE/MTC/MEF verificable")
-        v3.metric("Nivel 3 · Impacto Negocio", "S/ 9.6k – 24k/sem", "Sobrecosto protegido por paralización")
+        v1.metric("Nivel 1 · Efecto Directo", "Meta < 30 s", "Estimación a validar en piloto (vs. ~45 min manuales)")
+        v2.metric("Nivel 2 · Proceso ICE", "Misma mañana", "RFIs revisados con enlaces normativos oficiales")
+        v3.metric("Nivel 3 · Impacto Negocio", "Supuesto S/ 2.4k/d", "Estimación a validar en piloto según obra")
 
         c_si, c_no = st.columns(2)
         with c_si:
             st.markdown(
                 """
 **Qué SÍ hace ObraLab Guard**
-- Sanitiza PII (DNI, RUC, teléfonos, correos, GPS y secretos) y bloquea inyecciones OWASP LLM01 antes de consultar a la IA.
-- Extrae restricciones desde texto, fotos o PDFs citando únicamente nuestra base RAG pública en modo solo lectura.
-- Calcula en Python determinista holguras, fechas límite, PPC y sobrecosto diario (`S/`), exigiendo aprobación humana antes de despachar o sellar con SHA-256 + QR.
+- Sanitiza PII (DNI contextual, RUC, teléfonos, correos, GPS y credenciales) y bloquea inyecciones OWASP LLM01 antes de consultar a la IA.
+- Extrae restricciones propuestas desde texto, fotos o PDFs citando resúmenes de fuentes públicas oficiales (verificables en enlace).
+- Permite al ingeniero **corregir fechas y categorías antes del cálculo determinista** en Python (`Holgura = Días hasta inicio − Lead Time`), mide tokens reales con `usage_metadata` y sella actas con SHA-256 + QR.
 """
             )
         with c_no:
             st.markdown(
                 """
 **Qué NO hace (Límites declarados)**
+- **No garantiza 0 % de error en la extracción:** la IA puede equivocarse al leer una fecha o categoría; por eso el paso 1.5 obliga a revisar y corregir antes de calcular.
 - **No sustituye** el criterio ni la firma del Ingeniero Residente, Calculista o Supervisor de Calidad.
-- **No ejecuta** aprobaciones autónomas de vaciados ni modifica modelos BIM o presupuestos oficiales sin validación humana.
-- **No reemplaza** ensayos físicos certificados de laboratorio ni incorpora copias de normas comerciales cerradas (NTP/ASTM/ISO 19650).
+- **No ejecuta** aprobaciones autónomas de vaciados, no reemplaza ensayos de laboratorio ni incluye copias de normas comerciales de pago (NTP/ASTM/ISO 19650).
 """
             )
 
@@ -711,9 +846,9 @@ with tab3:
             st.subheader("Dónde se usa IA y dónde NO")
             st.markdown(
                 """
-1. **Donde SÍ entra la IA (`gemini-4-hydrogen` / respaldo `gemini-3.1-flash-lite`):** únicamente lectura multimodal de texto no estructurado, fotos o PDFs con salida estructurada Pydantic y citas forzadas desde `<normativa_oficial>`.
-2. **Donde NO entra la IA (100 % determinista):** escudo DLP (`cyber_shield.py`), bloqueo anti-inyección, cálculo de holguras, fechas límite, PPC y riesgo en Soles (`ice_engine.py`), y sellado criptográfico SHA-256 + QR.
-3. **Quién decide:** siempre el ingeniero (*Human-in-the-Loop*), editando cada RFI y marcando explícitamente qué se despacha.
+1. **Donde SÍ entra la IA (Google Gemini con rotación automática):** únicamente lectura multimodal de texto no estructurado, fotos o PDFs con salida estructurada Pydantic y citas a `<normativa_oficial>`.
+2. **Donde NO entra la IA (cálculo determinista en Python):** escudo DLP (`cyber_shield.py`), bloqueo anti-inyección, cálculo de holguras, fechas límite, PPC y riesgo en Soles sobre entradas validadas (`ice_engine.py`), y sellado SHA-256 + QR.
+3. **Quién decide:** siempre el ingeniero (*Human-in-the-Loop*), corrigiendo fechas/categorías, editando cada RFI y marcando explícitamente qué se despacha.
 """
             )
     with m2:
@@ -721,13 +856,13 @@ with tab3:
             st.subheader("Cumplimiento ConstruThon 2026 (AECODE)")
             st.markdown(
                 """
-- **Datos 100 % sintéticos:** sin expedientes reales, sin información confidencial ni credenciales en el repositorio.
-- **Fuentes públicas oficiales:** MVCS (RNE GE.030, E.060, G.050), MTC (Manual de Ensayos), MEF (Guía Nacional BIM), PCM/ANPD (ENIA 2026–2030, Ley N.° 29733) y OWASP LLM.
-- **Piloto viable:** despliegue ligero en Streamlit Cloud + canal de campo `@ObraLab_bot` sin licencias costosas ni instalaciones en el celular del residente.
+- **Datos 100 % sintéticos:** sin expedientes reales, sin información confidencial ni claves en el repositorio.
+- **Resúmenes curados de fuentes públicas oficiales:** MVCS (RNE GE.030, E.060, G.050), MTC (Manual de Ensayos), MEF (Guía Nacional BIM), PCM/ANPD (ENIA 2026–2030, Ley N.° 29733) y OWASP LLM.
+- **Disponibilidad y costos medidos:** enlace principal 24/7 en Streamlit Cloud, bot `@ObraLab_bot` como canal complementario con rate-limit (5 req/min por chat), y costo real por análisis medido vía `usage_metadata`.
 """
             )
 
-    st.subheader(f"Fuentes Oficiales Permitidas ({len(OFFICIAL_SOURCES_CATALOG)} bloques)")
+    st.subheader(f"Fuentes Públicas Oficiales ({len(OFFICIAL_SOURCES_CATALOG)} bloques)")
     cols_src = st.columns(3)
     for idx, src in enumerate(OFFICIAL_SOURCES_CATALOG):
         with cols_src[idx % 3]:
@@ -735,9 +870,9 @@ with tab3:
                 st.caption(f"{src['entidad']} · {src['bloque']}")
                 st.markdown(f"**{src['fuente']}**")
                 st.write(src["uso"])
-                st.markdown(f"[Enlace oficial]({src['url']})")
+                st.markdown(f"[Abrir fuente oficial]({src['url']})")
 
-    st.subheader(f"Fragmentos Indexados en Modo Solo Lectura ({len(READ_ONLY_NORMATIVE_BASE)})")
+    st.subheader(f"Resúmenes Curados en Modo Solo Lectura ({len(READ_ONLY_NORMATIVE_BASE)} — verificar en el enlace oficial)")
     busqueda_rag = st.text_input("Buscar norma, sección o tema (ej. E.060, humedad, OWASP):", "")
     q_low = busqueda_rag.strip().lower()
     for frag in READ_ONLY_NORMATIVE_BASE:
@@ -745,6 +880,6 @@ with tab3:
         if q_low and q_low not in hay:
             continue
         with st.expander(f"{frag['id']} · {frag['fuente']} — {frag['tema']}"):
-            st.caption(f"{frag['seccion']} | Dato: {frag['tipo_dato']}")
+            st.caption(f"{frag['seccion']} | Resumen curado de fuente pública oficial (verificar en el enlace)")
             st.write(frag["contenido"])
-            st.markdown(f"[Fuente oficial]({frag['url_oficial']})")
+            st.markdown(f"[Verificar en fuente oficial]({frag['url_oficial']})")
