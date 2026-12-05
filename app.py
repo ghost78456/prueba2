@@ -116,6 +116,42 @@ def generar_certificado_sintetico_png() -> bytes:
     return buf.getvalue()
 
 
+# Callbacks on_click: se ejecutan ANTES de instanciar widgets (evita StreamlitWidgetAlreadyInstantiatedError)
+def cargar_certificado_sintetico_callback() -> None:
+    st.session_state["scenario"] = "concreto"
+    st.session_state["texto_ice"] = TEXTO_DEMO_CONCRETO.strip()
+    st.session_state["restricciones_actuales"] = fallback_demo(date.today(), "concreto")
+    st.session_state["resumen_operativo"] = (
+        "Certificado sintético cargado (ejemplo). Pulsa 'Analizar y priorizar con IA + RAG' para procesarlo con Gemini Vision en vivo."
+    )
+    st.session_state["demo_attachment"] = {
+        "bytes": generar_certificado_sintetico_png(),
+        "mime": "image/png",
+        "name": "certificado_humedad_sintetico_sin_firma.png",
+    }
+    st.session_state["bloqueado_ciber"] = False
+    st.session_state["es_respaldo"] = True
+    st.session_state["ai_status"] = "LOCAL_SAMPLE"
+    st.session_state["modelo_usado"] = "EJEMPLO_PRECARGADO"
+    st.session_state["detalle_ejecucion"] = (
+        "Certificado sintético listo; pulsa 'Analizar y priorizar con IA + RAG' para ejecutar Gemini Vision en vivo."
+    )
+    st.session_state["usage_info"] = None
+    st.session_state["intentos_modelos"] = []
+    st.session_state["latency_sec"] = 0.0
+    st.session_state["traza_agentes"] = None
+    st.session_state["rag_server"] = None
+    st.session_state["triaje_res"] = None
+    st.session_state["triaje_err"] = None
+    st.session_state["approved_ids"] = {"item-0"}
+    st.session_state["rfi_edits"] = {}
+    st.session_state["editor_version"] = st.session_state.get("editor_version", 0) + 1
+
+
+def quitar_certificado_sintetico_callback() -> None:
+    st.session_state["demo_attachment"] = None
+
+
 st.set_page_config(
     page_title="ObraLab Guard | Eje 5: IA con Criterio Profesional en Obra",
     page_icon="🏗️",
@@ -151,12 +187,18 @@ if "demo_attachment" not in st.session_state:
     st.session_state["demo_attachment"] = None
 if "es_respaldo" not in st.session_state:
     st.session_state["es_respaldo"] = True
+if "ai_status" not in st.session_state:
+    st.session_state["ai_status"] = "LOCAL_SAMPLE"
 if "modelo_usado" not in st.session_state:
     st.session_state["modelo_usado"] = "EJEMPLO_PRECARGADO"
 if "detalle_ejecucion" not in st.session_state:
     st.session_state["detalle_ejecucion"] = "Ejemplo precargado al abrir la app; aún no has ejecutado el análisis en vivo con IA."
 if "usage_info" not in st.session_state:
     st.session_state["usage_info"] = None
+if "intentos_modelos" not in st.session_state:
+    st.session_state["intentos_modelos"] = []
+if "latency_sec" not in st.session_state:
+    st.session_state["latency_sec"] = 0.0
 if "editor_version" not in st.session_state:
     st.session_state["editor_version"] = 0
 
@@ -218,7 +260,7 @@ with tab1:
     with st.expander("Pruébalo en 30 segundos (Eje 5: Usar la IA sin perder el criterio profesional)", expanded=True):
         st.markdown(
             """
-1. **Analiza un reporte real o sintético:** elige **Escenario 01 / 02** (o carga el **certificado sintético a 1 clic**) y pulsa **`Analizar y priorizar con IA + RAG`**. Verás el modelo Gemini en vivo, los tokens reales (`usage_metadata`), los datos redactados por DLP y las citas a resúmenes normativos oficiales.
+1. **Analiza un reporte real o sintético:** elige **Escenario 01 / 02** (o carga el **certificado sintético a 1 clic**) y pulsa **`Analizar y priorizar con IA + RAG`**. Verás el paso a paso en vivo, el estado real de la IA (verde en vivo / amarillo tras alta demanda / naranja si hay saturación), los tokens reales (`usage_metadata`), los datos redactados por DLP y las citas a resúmenes normativos oficiales.
 2. **Corrige antes de calcular (criterio humano):** cambia cualquier **Fecha de inicio** o **Categoría** en la tabla editable de validación humana y observa cómo Python recalcula al instante las holguras (`Días restantes − Lead Time`), el PPC y el riesgo en Soles.
 3. **Prueba seguridad e integridad:** cambia al **Escenario 03** para ver el bloqueo **OWASP LLM01** antes de la IA, o vuelve al 01, aprueba RFIs, presiona **`Sellar Acta SHA-256 + QR`** y simula una alteración en la pestaña **2. Escudo Ciber y QR**.
 """
@@ -233,9 +275,12 @@ with tab1:
         st.session_state["resumen_operativo"] = "Escenario 01 cargado (datos de ejemplo). Pulsa 'Analizar y priorizar con IA + RAG' para procesar con Gemini en vivo."
         st.session_state["bloqueado_ciber"] = False
         st.session_state["es_respaldo"] = True
+        st.session_state["ai_status"] = "LOCAL_SAMPLE"
         st.session_state["modelo_usado"] = "EJEMPLO_PRECARGADO"
         st.session_state["detalle_ejecucion"] = "Escenario de ejemplo cargado; pulsa 'Analizar y priorizar con IA + RAG' para ejecutar Gemini en vivo."
         st.session_state["usage_info"] = None
+        st.session_state["intentos_modelos"] = []
+        st.session_state["latency_sec"] = 0.0
         st.session_state["traza_agentes"] = None
         st.session_state["rag_server"] = None
         st.session_state["triaje_res"] = None
@@ -253,9 +298,12 @@ with tab1:
         st.session_state["resumen_operativo"] = "Escenario 02 cargado (datos de ejemplo). Pulsa 'Analizar y priorizar con IA + RAG' para procesar con Gemini en vivo."
         st.session_state["bloqueado_ciber"] = False
         st.session_state["es_respaldo"] = True
+        st.session_state["ai_status"] = "LOCAL_SAMPLE"
         st.session_state["modelo_usado"] = "EJEMPLO_PRECARGADO"
         st.session_state["detalle_ejecucion"] = "Escenario de ejemplo cargado; pulsa 'Analizar y priorizar con IA + RAG' para ejecutar Gemini en vivo."
         st.session_state["usage_info"] = None
+        st.session_state["intentos_modelos"] = []
+        st.session_state["latency_sec"] = 0.0
         st.session_state["traza_agentes"] = None
         st.session_state["rag_server"] = None
         st.session_state["triaje_res"] = None
@@ -273,9 +321,12 @@ with tab1:
         st.session_state["resumen_operativo"] = ""
         st.session_state["bloqueado_ciber"] = False
         st.session_state["es_respaldo"] = False
+        st.session_state["ai_status"] = "LOCAL_SAMPLE"
         st.session_state["modelo_usado"] = "PENDIENTE_ANALISIS"
         st.session_state["detalle_ejecucion"] = "Pulsa 'Analizar y priorizar con IA + RAG' para probar el bloqueo OWASP LLM01."
         st.session_state["usage_info"] = None
+        st.session_state["intentos_modelos"] = []
+        st.session_state["latency_sec"] = 0.0
         st.session_state["traza_agentes"] = None
         st.session_state["rag_server"] = None
         st.session_state["triaje_res"] = None
@@ -298,20 +349,17 @@ with tab1:
     )
     with up_col2:
         st.markdown("<div style='height: 1.75rem;'></div>", unsafe_allow_html=True)
-        if st.button("Cargar certificado sintético (1 clic)", use_container_width=True):
-            st.session_state["scenario"] = "concreto"
-            st.session_state["texto_ice"] = TEXTO_DEMO_CONCRETO.strip()
-            st.session_state["demo_attachment"] = {
-                "bytes": generar_certificado_sintetico_png(),
-                "mime": "image/png",
-                "name": "certificado_humedad_sintetico_sin_firma.png",
-            }
-            st.session_state["bloqueado_ciber"] = False
-            st.rerun()
+        st.button(
+            "Cargar certificado sintético (1 clic)",
+            on_click=cargar_certificado_sintetico_callback,
+            use_container_width=True,
+        )
         if st.session_state.get("demo_attachment"):
-            if st.button("Quitar certificado sintético", use_container_width=True):
-                st.session_state["demo_attachment"] = None
-                st.rerun()
+            st.button(
+                "Quitar certificado sintético",
+                on_click=quitar_certificado_sintetico_callback,
+                use_container_width=True,
+            )
 
     if st.session_state.get("demo_attachment") and archivo_adjunto is None:
         with st.expander("Vista previa de evidencia multimodal sintética lista para Gemini Vision", expanded=True):
@@ -355,7 +403,7 @@ with tab1:
         up_bytes, up_mime, up_name = _resolver_adjunto()
         hint = "concreto" if st.session_state["scenario"] == "concreto" else "obra"
 
-        with st.spinner("Ejecutando Ciber-Sanitizador, RAG solo lectura y Agente Multimodal..."):
+        with st.status("Ejecutando análisis en vivo (DLP → RAG → Gemini IA)...", expanded=True) as status_box:
             res = extraer_restricciones_ia(
                 texto_ice,
                 api_key_gemini,
@@ -364,15 +412,50 @@ with tab1:
                 uploaded_bytes=up_bytes,
                 uploaded_mime=up_mime,
                 uploaded_name=up_name,
+                on_step=status_box.write,
             )
+            estado_run = res.get("ai_status", "LOCAL_SAMPLE")
+            if estado_run == "LIVE":
+                status_box.update(
+                    label=f"🟢 IA en vivo completada con {res['model_used']} ({res['latency_sec']}s)",
+                    state="complete",
+                    expanded=False,
+                )
+            elif estado_run == "LIVE_ROTATED":
+                status_box.update(
+                    label=f"🟡 Alta demanda en modelo principal — resuelto en vivo con {res['model_used']} ({res['latency_sec']}s)",
+                    state="complete",
+                    expanded=False,
+                )
+            elif estado_run == "BLOCKED_SECURITY":
+                status_box.update(
+                    label="⛔ Bloqueado por seguridad OWASP LLM01 antes de consultar la IA",
+                    state="error",
+                    expanded=True,
+                )
+            elif estado_run == "HIGH_DEMAND":
+                status_box.update(
+                    label="🟠 Alta demanda en servidores Gemini — usando respaldo local temporal",
+                    state="error",
+                    expanded=True,
+                )
+            else:
+                status_box.update(
+                    label="⚪ Ejecución local sin IA (ejemplo)",
+                    state="complete",
+                    expanded=False,
+                )
 
         st.session_state["restricciones_actuales"] = res["items"]
         st.session_state["resumen_operativo"] = res["resumen_operativo"]
         st.session_state["bloqueado_ciber"] = res["bloqueado"]
         st.session_state["es_respaldo"] = res["es_fallback"]
+        st.session_state["ai_status"] = res.get("ai_status", "LOCAL_SAMPLE")
         st.session_state["modelo_usado"] = res.get("model_used", "DESCONOCIDO")
         st.session_state["detalle_ejecucion"] = res.get("detalle", "")
         st.session_state["usage_info"] = res.get("usage_info")
+        st.session_state["intentos_modelos"] = res.get("intentos_modelos", [])
+        st.session_state["latency_sec"] = res.get("latency_sec", 0.0)
         st.session_state["rep_seguridad"] = res["rep_seg"]
         st.session_state["traza_agentes"] = res["traza_agentes"]
         st.session_state["rag_server"] = res["rag_fragments"]
@@ -398,9 +481,12 @@ with tab1:
             hint = "concreto" if st.session_state["scenario"] == "concreto" else "obra"
             st.session_state["restricciones_actuales"] = fallback_demo(date.today(), hint)
             st.session_state["es_respaldo"] = True
+            st.session_state["ai_status"] = "LOCAL_SAMPLE"
             st.session_state["modelo_usado"] = "MODO_RESPALDO_EJEMPLO"
             st.session_state["detalle_ejecucion"] = "Cargado manualmente en modo ejemplo local (sin llamada a Gemini)."
             st.session_state["usage_info"] = None
+            st.session_state["intentos_modelos"] = []
+            st.session_state["latency_sec"] = 0.0
             st.session_state["editor_version"] += 1
         st.session_state["rag_server"] = None
 
@@ -409,8 +495,11 @@ with tab1:
     elif st.session_state.get("triaje_res"):
         tr = st.session_state["triaje_res"]
         with st.container(border=True):
-            if tr.get("es_fallback"):
-                st.warning(f"MODO RESPALDO (reglas locales, sin IA en vivo) · {tr['justificacion_breve']}")
+            tr_st = tr.get("ai_status", "LOCAL_SAMPLE")
+            if tr_st == "HIGH_DEMAND":
+                st.error(f"🟠 Triaje en modo local por alta demanda en Gemini · {tr['justificacion_breve']}")
+            elif tr.get("es_fallback"):
+                st.info(f"⚪ Triaje local sin IA · {tr['justificacion_breve']}")
             else:
                 u_tr = tr.get("usage_info")
                 u_txt = (
@@ -418,7 +507,8 @@ with tab1:
                     if u_tr
                     else ""
                 )
-                st.caption(f"Triaje en vivo con {tr['model_used']}{u_txt} · {tr['justificacion_breve']}")
+                badge = "🟡 Triaje en vivo (tras alta demanda)" if tr_st == "LIVE_ROTATED" else "🟢 Triaje en vivo"
+                st.caption(f"{badge} con {tr['model_used']} ({tr.get('latency_sec', 0.0)}s){u_txt} · {tr['justificacion_breve']}")
             tc1, tc2, tc3, tc4 = st.columns(4)
             tc1.metric("Bloqueo crítico", "SÍ" if tr["es_bloqueo_critico"] else "NO", f"{tr['probabilidad_bloqueo_pct']}%")
             tc2.metric("Calidad concreto", "SÍ" if tr["incluye_calidad_concreto"] else "NO")
@@ -450,23 +540,53 @@ with tab1:
     else:
         restricciones_raw: List[RestriccionExtraida] = st.session_state["restricciones_actuales"]
         if restricciones_raw:
-            # Aviso inequívoco: IA en vivo con tokens reales VS Modo respaldo de ejemplo
-            if st.session_state.get("es_respaldo"):
+            # Semáforo inequívoco de estado de la IA (En vivo / Rotada por alta demanda / Saturada / Sin IA local)
+            ai_st = st.session_state.get("ai_status", "LOCAL_SAMPLE")
+            usage = st.session_state.get("usage_info")
+            intentos = st.session_state.get("intentos_modelos", [])
+            lat = st.session_state.get("latency_sec", 0.0)
+
+            usage_txt = ""
+            if usage:
+                usage_txt = (
+                    f" · Tokens (`usage_metadata`): **{usage['prompt_tokens']:,}** in + "
+                    f"**{usage['output_tokens']:,}** out (**{usage['total_tokens']:,}** total) · "
+                    f"Costo est.: **US$ {usage['costo_usd_est']:.6f}** (~S/ {usage['costo_pen_est']:.5f})"
+                )
+
+            if ai_st == "LIVE":
+                st.success(
+                    f"🟢 **IA EN VIVO (`{st.session_state.get('modelo_usado')}` · {lat}s)** — "
+                    f"Tu texto fue analizado en tiempo real por Gemini.{usage_txt}"
+                )
+            elif ai_st == "LIVE_ROTATED":
                 st.warning(
-                    "⚠️ **MODO RESPALDO: resultados de ejemplo, no extraídos de tu texto con IA en vivo.** "
-                    f"{st.session_state.get('detalle_ejecucion', '')}"
+                    f"🟡 **IA EN VIVO TRAS ALTA DEMANDA (`{st.session_state.get('modelo_usado')}` · {lat}s)** — "
+                    f"El modelo principal presentó saturación, pero la app rotó y **sí analizó tu texto en vivo**.{usage_txt}"
+                )
+            elif ai_st == "HIGH_DEMAND":
+                st.error(
+                    "🟠 **SERVIDORES GEMINI EN ALTA DEMANDA (503 / 429)** — "
+                    "Todos los modelos probados reportaron saturación temporal; se muestran **resultados de ejemplo, no de tu texto**. "
+                    "Reintenta en unos segundos."
+                )
+            elif ai_st == "NO_KEY":
+                st.info(
+                    "⚪ **EJECUCIÓN SIN IA (sin `GEMINI_API_KEY`)** — "
+                    "El servidor no tiene clave de Gemini configurada; la app corre solo en modo determinista local con datos de ejemplo."
+                )
+            elif ai_st == "LOCAL_SAMPLE":
+                st.info(
+                    "⚪ **EJECUCIÓN LOCAL SIN IA (ejemplo precargado)** — "
+                    "Aún no has invocado a Gemini para este reporte. Pulsa **'Analizar y priorizar con IA + RAG'** para ejecutar la IA en vivo."
                 )
             else:
-                usage = st.session_state.get("usage_info")
-                if usage:
-                    st.success(
-                        f"✅ **Procesado en vivo con `{st.session_state.get('modelo_usado')}`** · "
-                        f"Tokens medidos (`usage_metadata`): **{usage['prompt_tokens']:,}** entrada + "
-                        f"**{usage['output_tokens']:,}** salida (**{usage['total_tokens']:,}** total) · "
-                        f"Costo estimado de este análisis: **US$ {usage['costo_usd_est']:.6f}** (~S/ {usage['costo_pen_est']:.5f})."
-                    )
-                else:
-                    st.success(f"✅ **Procesado en vivo con `{st.session_state.get('modelo_usado')}`**.")
+                st.warning(
+                    f"⚠️ **MODO RESPALDO (sin IA en vivo):** {st.session_state.get('detalle_ejecucion', '')}"
+                )
+
+            if intentos:
+                st.caption("Traza de modelos probados: " + "  →  ".join(intentos))
 
             # PASO CLAVE DE CRITERIO HUMANO (Bases 2.3): Editar fecha y categoría ANTES del cálculo determinista
             with st.container(border=True):
