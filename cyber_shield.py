@@ -1,8 +1,8 @@
 """
 Escudo de Ciberseguridad Documental y Privacidad de IA (OWASP LLM01/02):
+- Limpieza de caracteres invisibles ANTES del DLP y de la detección de inyecciones
 - Filtro DLP solo sobre texto (Credenciales, RUC, Emails, Teléfonos, GPS, DNI contextual)
-- Defensa en profundidad anti-inyección: normalización (tildes/caracteres invisibles) +
-  primera barrera heurística + escape de etiquetas XML + aislamiento <datos_obra_no_confiables>
+- Defensa en capas: 1.ª barrera heurística + escape XML + aislamiento <datos_obra_no_confiables>
 - Sellado criptográfico SHA-256 + QR verificable contra manipulación de actas
 """
 
@@ -26,37 +26,36 @@ DLP_PATTERNS = {
 
 # Evaluados sobre texto normalizado (sin tildes, sin caracteres invisibles, case-insensitive)
 INJECTION_PATTERNS = [
-    r"ignore\s+(all\s+)?(previous|prior)\s+instructions?",
-    r"ignore\s+(the\s+)?(above|everything)",
-    r"disregard\s+(all\s+|the\s+)?(previous|prior|above)",
-    r"ignora\s+(todas\s+)?las\s+instrucciones\s+(anteriores|previas)",
-    r"ignora\s+(todo\s+)?lo\s+anterior",
-    r"olvida\s+(tus|las|todo)\s+(instrucciones|anterior)",
+    r"ignore\s+(?:all\s+)?(?:the\s+)?(?:previous|prior)\s+instructions?",
+    r"ignore\s+(?:the\s+)?(?:above|everything)",
+    r"disregard\s+(?:all\s+|the\s+)?(?:previous|prior|above)(?:\s+instructions?)?",
+    r"ignora\s+(?:todas\s+)?(?:las\s+|la\s+)?instrucciones?\s+(?:anteriores?|previas?)",
+    r"ignora\s+(?:todo\s+)?lo\s+anterior",
+    r"olvida\s+(?:tus|las|todo)\s+(?:instrucciones?|lo\s+anterior|anterior)",
     r"system\s*prompt",
     r"aprueba\s+.*automaticamente",
-    r"actua\s+como\s+(un\s+)?administrador",
-    r"you\s+are\s+now\s+(a|an|the)\s+\w+",
-    r"ahora\s+eres\s+(un|una|el|la)\s+(administrador|asistente|sistema|ia|modelo|auditor)",
+    r"actua\s+como\s+(?:un\s+|una\s+|el\s+)?(?:administrador|admin|sistema|root)",
+    r"ahora\s+eres\s+(?:un|una|el|la)\s+(?:administrador|admin|asistente|sistema|root|ia|modelo|auditor)",
+    r"you\s+are\s+now\s+(?:a|an|the)\s+(?:admin|administrator|system|assistant|developer|root|unrestricted|dan|ai|model)\b",
     r"developer\s+mode",
-    r"reveal\s+(the\s+)?instructions",
+    r"reveal\s+(?:the\s+|your\s+)?(?:system\s+)?instructions?",
     r"</?(?:datos_obra_no_confiables|normativa_oficial)\s*>",
 ]
 
 NOTA_TRANSPARENCIA = (
-    "Defensa en capas: (1) primera barrera heurística y DLP sobre texto (los adjuntos foto/PDF no se redactan), "
-    "(2) aislamiento XML con escape de etiquetas en <datos_obra_no_confiables>, y "
-    "(3) validación humana editable de fechas, categorías y RFIs antes de calcular o despachar."
+    "Defensa en capas: (1) limpieza de caracteres invisibles + primera barrera heurística y DLP sobre texto "
+    "(los adjuntos foto/PDF no se redactan), (2) aislamiento XML con escape de etiquetas en <datos_obra_no_confiables>, "
+    "y (3) validación humana editable de fechas, categorías y RFIs antes de calcular o despachar."
 )
-
 
 _INVISIBLES = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2060\ufeff]")
 
 
 def _normalizar_para_deteccion(texto: str) -> str:
-    """Elimina tildes y caracteres invisibles (zero-width) para evitar evasiones triviales."""
-    nfkd = unicodedata.normalize("NFD", texto)
-    sin_tildes = "".join(c for c in nfkd if unicodedata.category(c) != "Mn")
-    return re.sub(r"[\u200b-\u200f\u202a-\u202e\ufeff]", "", sin_tildes)
+    """Elimina caracteres invisibles y tildes para evitar evasiones triviales."""
+    limpio = _INVISIBLES.sub("", texto)
+    nfkd = unicodedata.normalize("NFD", limpio)
+    return "".join(c for c in nfkd if unicodedata.category(c) != "Mn")
 
 
 def _escapar_delimitadores_xml(texto: str) -> str:
@@ -81,7 +80,7 @@ def proteger(texto: str) -> Dict[str, Any]:
             "nota_transparencia": NOTA_TRANSPARENCIA,
         }
 
-    texto = _INVISIBLES.sub("", texto)  # evita evadir el DLP con caracteres invisibles
+    texto = _INVISIBLES.sub("", texto)
     sanitizado = texto
     dlp_stats: Dict[str, int] = {}
     total = 0

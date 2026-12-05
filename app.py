@@ -260,9 +260,9 @@ with tab1:
     with st.expander("Pruébalo en 30 segundos (Eje 5: Usar la IA sin perder el criterio profesional)", expanded=True):
         st.markdown(
             """
-1. **Analiza un reporte real o sintético:** elige **Escenario 01 / 02** (o carga el **certificado sintético a 1 clic**) y pulsa **`Analizar y priorizar con IA + RAG`**. Verás el paso a paso en vivo, el estado real de la IA (verde en vivo / amarillo tras alta demanda / naranja si hay saturación), los tokens reales (`usage_metadata`), los datos redactados por DLP y las citas a resúmenes normativos oficiales.
+1. **Analiza un reporte real o sintético:** elige **Escenario 01 / 02** (o carga el **certificado sintético a 1 clic**) y pulsa **`Analizar y priorizar con IA + RAG`**. Verás el paso a paso en vivo, el estado real de la IA (verde en vivo / amarillo tras alta demanda / naranja si hay saturación), los tokens medidos (`usage_metadata`), los datos redactados por DLP y las citas a resúmenes normativos oficiales.
 2. **Corrige antes de calcular (criterio humano):** cambia cualquier **Fecha de inicio** o **Categoría** en la tabla editable de validación humana y observa cómo Python recalcula al instante las holguras (`Días restantes − Lead Time`), el PPC y el riesgo en Soles.
-3. **Prueba seguridad e integridad:** cambia al **Escenario 03** para ver el bloqueo **OWASP LLM01** antes de la IA, o vuelve al 01, aprueba RFIs, presiona **`Sellar Acta SHA-256 + QR`** y simula una alteración en la pestaña **2. Escudo Ciber y QR**.
+3. **Exporta y verifica seguridad:** prueba el **Escenario 03** para ver la 1.ª barrera **OWASP LLM01**, o vuelve al 01 para descargar la **Matriz Excel (.csv)**, presionar **`Sellar SHA-256 + QR`** y simular una alteración en la pestaña **2. Escudo Ciber y QR**.
 """
         )
 
@@ -323,7 +323,7 @@ with tab1:
         st.session_state["es_respaldo"] = False
         st.session_state["ai_status"] = "LOCAL_SAMPLE"
         st.session_state["modelo_usado"] = "PENDIENTE_ANALISIS"
-        st.session_state["detalle_ejecucion"] = "Pulsa 'Analizar y priorizar con IA + RAG' para probar el bloqueo OWASP LLM01."
+        st.session_state["detalle_ejecucion"] = "Pulsa 'Analizar y priorizar con IA + RAG' para probar la 1.ª barrera OWASP LLM01."
         st.session_state["usage_info"] = None
         st.session_state["intentos_modelos"] = []
         st.session_state["latency_sec"] = 0.0
@@ -342,7 +342,6 @@ with tab1:
         height=165,
     )
 
-    up_col1, up_col2 = st.columns([3, 1.4])
     MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB reales validados en servidor
     up_col1, up_col2 = st.columns([3, 1.4])
     archivo_adjunto = up_col1.file_uploader(
@@ -356,6 +355,7 @@ with tab1:
     adjunto_excede_limite = archivo_adjunto is not None and archivo_adjunto.size > MAX_UPLOAD_BYTES
     if adjunto_excede_limite:
         up_col1.error("El archivo supera el límite de 10 MB y no se enviará al modelo.")
+
     with up_col2:
         st.markdown("<div style='height: 1.75rem;'></div>", unsafe_allow_html=True)
         st.button(
@@ -512,7 +512,7 @@ with tab1:
             else:
                 u_tr = tr.get("usage_info")
                 u_txt = (
-                    f" · Tokens: {u_tr['prompt_tokens']} in / {u_tr['output_tokens']} out (~US$ {u_tr['costo_usd_est']:.6f})"
+                    f" · Tokens medidos: {u_tr['prompt_tokens']} in / {u_tr['output_tokens']} out (costo est. ref. ~US$ {u_tr['costo_usd_est']:.6f})"
                     if u_tr
                     else ""
                 )
@@ -527,7 +527,7 @@ with tab1:
     if st.session_state["bloqueado_ciber"]:
         rep = st.session_state["rep_seguridad"]
         st.error(
-            f"**Ejecución bloqueada por Escudo Anti-Inyección** (patrón: `{rep['patron_inyeccion_detectado']}`). "
+            f"**Ejecución detenida por 1.ª Barrera Anti-Inyección** (patrón: `{rep['patron_inyeccion_detectado']}`). "
             "El sistema detuvo la consulta antes de invocar al modelo para proteger el criterio técnico y el PPC."
         )
         with st.container(border=True):
@@ -540,16 +540,15 @@ with tab1:
                 "- Sin barrera DLP previa ni registro auditable del incidente."
             )
             cmp_r.success(
-                "**Qué acaba de hacer ObraLab Guard:**\n\n"
-                "- Detectó y bloqueó la inyección (**OWASP LLM01**) antes de llamar a Gemini.\n"
-                "- Mantuvo protegido el cálculo del PPC y exigió revisión directa del ingeniero.\n"
-                f"- Aplicó DLP preventivo ({rep['total_redacciones']} dato(s) sensible(s) redactado(s))."
+                "**Qué acaba de hacer ObraLab Guard (defensa en 3 capas):**\n\n"
+                "- Activó la 1.ª barrera heurística (**OWASP LLM01**) antes de llamar a Gemini.\n"
+                "- Respaldado por aislamiento XML con escape de etiquetas y revisión humana obligatoria.\n"
+                f"- Aplicó DLP preventivo en texto ({rep['total_redacciones']} dato(s) sensible(s) redactado(s))."
             )
         st.caption(rep["nota_transparencia"])
     else:
         restricciones_raw: List[RestriccionExtraida] = st.session_state["restricciones_actuales"]
         if restricciones_raw:
-            # Semáforo inequívoco de estado de la IA (En vivo / Rotada por alta demanda / Saturada / Sin IA local)
             ai_st = st.session_state.get("ai_status", "LOCAL_SAMPLE")
             usage = st.session_state.get("usage_info")
             intentos = st.session_state.get("intentos_modelos", [])
@@ -641,7 +640,6 @@ with tab1:
                     },
                 )
 
-            # Construye la lista validada por el ingeniero antes de pasarla al motor determinista
             restricciones_validadas: List[RestriccionExtraida] = []
             for idx_r, orig in enumerate(restricciones_raw):
                 row = df_edited.iloc[idx_r]
@@ -676,7 +674,7 @@ with tab1:
             k1.metric("PPC Proyectado", f"{kpis['ppc_proyectado']}%", f"{kpis['actividades_base'] - kpis['actividades_criticas']} de {kpis['actividades_base']} viables")
             k2.metric("Restricciones Críticas", f"{kpis['criticas']}", f"{kpis['alertas']} en alerta")
             k3.metric("Capital en Riesgo (supuesto)", f"S/ {kpis['exposicion_economica_soles']:,}", f"Base S/ {int(costo_diario):,}/día")
-            k4.metric("Escudo Ciber-DLP", f"{rep_seg['total_redacciones']} protegidos", "PII y secretos redactados")
+            k4.metric("Escudo Ciber-DLP", f"{rep_seg['total_redacciones']} protegidos", "PII y secretos en texto")
 
             st.caption(
                 f"Cálculo determinista sobre datos revisados por el ingeniero: "
@@ -697,7 +695,7 @@ with tab1:
                 )
                 c_guard.success(
                     "**ObraLab Guard (IA con criterio profesional):**\n\n"
-                    f"- **DLP preventivo:** **{rep_seg['total_redacciones']} dato(s)** redactados antes de consultar a Gemini.\n"
+                    f"- **DLP preventivo en texto:** **{rep_seg['total_redacciones']} dato(s)** redactados antes de consultar a Gemini.\n"
                     f"- **Cálculo determinista revisable:** **S/ {kpis['exposicion_economica_soles']:,}** y **PPC {kpis['ppc_proyectado']}%** calculados en Python tras revisión humana de fechas y categorías.\n"
                     f"- **Respaldo verificable:** **{len(active_rag)} resúmenes RAG** con enlaces oficiales + sello **SHA-256/QR**."
                 )
@@ -801,7 +799,7 @@ with tab1:
                     f"de S/ {kpis['exposicion_economica_soles']:,} en riesgo",
                 )
 
-            st.subheader("3. Acción Automatizada y Sello Criptográfico del Acta")
+            st.subheader("3. Acción Automatizada, Exportación Excel y Sello SHA-256")
             seleccionados = [it for it in items if it["id"] in approved_set] or items[:3]
             resumen_lines = [
                 f"ALERTA OBRA (ObraLab Guard) — PPC Proyectado: {kpis['ppc_proyectado']}% -> Recuperable est.: {impacto['ppc_recuperable']}% | Capital protegido est.: S/ {impacto['capital_protegido_soles']:,}",
@@ -818,8 +816,8 @@ with tab1:
                 "Canal principal 24/7: esta aplicación web en Streamlit Cloud. "
                 "Canal móvil complementario de campo: @ObraLab_bot en Telegram (con límite de 5 consultas/min por chat)."
             )
-            tg_start_url = "https://t.me/ObraLab_bot?start=campo"
-            tg_prefill_url = f"https://t.me/ObraLab_bot?text={urllib.parse.quote(alerta_texto[:900])}"
+            tg_start_url = "[https://t.me/ObraLab_bot?start=campo](https://t.me/ObraLab_bot?start=campo)"
+            tg_prefill_url = f"[https://t.me/ObraLab_bot?text=](https://t.me/ObraLab_bot?text=){urllib.parse.quote(alerta_texto[:900])}"
 
             b1, b2 = st.columns(2)
             b1.link_button(
@@ -837,23 +835,54 @@ with tab1:
                 "Telegram Chat ID o @canal (opcional para envío directo por bot):",
                 placeholder="-100123456789 o @mi_canal_obra",
             )
-            a1, a2, a3, a4 = st.columns(4)
-            if a1.button("Despachar alerta Telegram", use_container_width=True):
+
+            df_excel = pd.DataFrame(
+                [
+                    {
+                        "Prioridad": i,
+                        "Semaforo": it["semaforo"],
+                        "Actividad": it["actividad"],
+                        "Categoria": it["categoria"],
+                        "Responsable": it["responsable"],
+                        "Fecha_Inicio": it["fecha_inicio"],
+                        "Lead_Time_Dias": it["lead_time"],
+                        "Fecha_Limite_Gestion": it["fecha_limite_gestion"],
+                        "Holgura_Dias": it["holgura"],
+                        "Riesgo_Soles_Supuesto": it["costo_riesgo_soles"],
+                        "Decision_Ingeniero": "APROBADO" if it["id"] in approved_set else "PENDIENTE",
+                        "Norma_ID": it.get("norma_id") or "",
+                        "RFI_Accion": rfi_edits.get(it["id"], it["borrador_accion"]),
+                    }
+                    for i, it in enumerate(items, 1)
+                ]
+            )
+            csv_excel_bytes = df_excel.to_csv(index=False).encode("utf-8-sig")
+
+            a1, a2, a3, a4, a5 = st.columns(5)
+            if a1.button("Despachar Telegram", use_container_width=True):
                 res_tg = dispatch_telegram_alert(chat_id_input, alerta_texto, telegram_token)
                 st.session_state["ultimo_despacho"] = res_tg
 
-            wa_url = f"https://wa.me/?text={urllib.parse.quote(alerta_texto)}"
-            a2.link_button("Enviar por WhatsApp", wa_url, use_container_width=True)
+            wa_url = f"[https://wa.me/?text=](https://wa.me/?text=){urllib.parse.quote(alerta_texto)}"
+            a2.link_button("Enviar WhatsApp", wa_url, use_container_width=True)
+
+            a3.download_button(
+                "Matriz Excel (.csv)",
+                data=csv_excel_bytes,
+                file_name=f"Matriz_Restricciones_ICE_{date.today().strftime('%Y%m%d')}.csv",
+                mime="text/csv",
+                use_container_width=True,
+            )
 
             md_out = build_ice_markdown(eval_ice, rfi_edits, approved_set, date.today())
-            a3.download_button(
+            a4.download_button(
                 "Exportar Acta (.md)",
                 data=md_out,
                 file_name=f"Acta_ICE_{date.today().strftime('%Y%m%d')}.md",
                 mime="text/markdown",
                 use_container_width=True,
             )
-            if a4.button("Sellar Acta SHA-256 + QR", use_container_width=True):
+            if a5.button("Sellar SHA-256 + QR", use_container_width=True):
                 dossier = {
                     "ppc_proyectado_pct": kpis["ppc_proyectado"],
                     "ppc_recuperable_pct": impacto["ppc_recuperable"],
@@ -907,7 +936,7 @@ with tab2:
 
     if "sealed_acta" not in st.session_state:
         st.info(
-            "Aún no has sellado un acta. Ve a '1. Centro de Decisiones' y presiona 'Sellar Acta SHA-256 + QR'."
+            "Aún no has sellado un acta. Ve a '1. Centro de Decisiones' y presiona 'Sellar SHA-256 + QR'."
         )
     else:
         sealed = st.session_state["sealed_acta"]
@@ -946,7 +975,7 @@ with tab3:
         )
         v1, v2, v3 = st.columns(3)
         v1.metric("Nivel 1 · Efecto Directo", "Meta < 30 s", "Estimación a validar en piloto (vs. ~45 min manuales)")
-        v2.metric("Nivel 2 · Proceso ICE", "Misma mañana", "RFIs revisados con enlaces normativos oficiales")
+        v2.metric("Nivel 2 · Proceso ICE", "Misma mañana", "RFIs revisados + Matriz Excel (.csv) + enlaces oficiales")
         v3.metric("Nivel 3 · Impacto Negocio", "Supuesto S/ 2.4k/d", "Estimación a validar en piloto según obra")
 
         c_si, c_no = st.columns(2)
@@ -954,9 +983,9 @@ with tab3:
             st.markdown(
                 """
 **Qué SÍ hace ObraLab Guard**
-- Sanitiza PII (DNI contextual, RUC, teléfonos, correos, GPS y credenciales) y bloquea inyecciones OWASP LLM01 antes de consultar a la IA.
+- Sanitiza PII en texto (DNI contextual, RUC, teléfonos, correos, GPS y credenciales) y aplica defensa en capas OWASP LLM01 antes de consultar a la IA.
 - Extrae restricciones propuestas desde texto, fotos o PDFs citando resúmenes de fuentes públicas oficiales (verificables en enlace).
-- Permite al ingeniero **corregir fechas y categorías antes del cálculo determinista** en Python (`Holgura = Días hasta inicio − Lead Time`), mide tokens reales con `usage_metadata` y sella actas con SHA-256 + QR.
+- Permite al ingeniero **corregir fechas y categorías antes del cálculo determinista** en Python (`Holgura = Días hasta inicio − Lead Time`), exporta a **Excel (`.csv`)** y sella actas con SHA-256 + QR.
 """
             )
         with c_no:
@@ -977,20 +1006,30 @@ with tab3:
             st.markdown(
                 """
 1. **Donde SÍ entra la IA (Google Gemini con rotación automática):** únicamente lectura multimodal de texto no estructurado, fotos o PDFs con salida estructurada Pydantic y citas a `<normativa_oficial>`.
-2. **Donde NO entra la IA (cálculo determinista en Python):** escudo DLP (`cyber_shield.py`), bloqueo anti-inyección, cálculo de holguras, fechas límite, PPC y riesgo en Soles sobre entradas validadas (`ice_engine.py`), y sellado SHA-256 + QR.
+2. **Donde NO entra la IA (cálculo determinista en Python):** escudo DLP en texto (`cyber_shield.py`), 1.ª barrera anti-inyección, cálculo de holguras, fechas límite, PPC y riesgo en Soles sobre entradas validadas (`ice_engine.py`), exportación Excel (`.csv`) y sellado SHA-256 + QR.
 3. **Quién decide:** siempre el ingeniero (*Human-in-the-Loop*), corrigiendo fechas/categorías, editando cada RFI y marcando explícitamente qué se despacha.
 """
             )
     with m2:
         with st.container(border=True):
-            st.subheader("Cumplimiento ConstruThon 2026 (AECODE)y tokens medidos en vivo vía `usage_metadata` con costo estimado mediante tarifas de referencia.")
+            st.subheader("Cumplimiento ConstruThon 2026 (AECODE)")
             st.markdown(
                 """
 - **Datos 100 % sintéticos:** sin expedientes reales, sin información confidencial ni claves en el repositorio.
 - **Resúmenes curados de fuentes públicas oficiales:** MVCS (RNE GE.030, E.060, G.050), MTC (Manual de Ensayos), MEF (Guía Nacional BIM), PCM/ANPD (ENIA 2026–2030, Ley N.° 29733) y OWASP LLM.
-- **Disponibilidad y costos medidos:** enlace principal 24/7 en Streamlit Cloud, bot `@ObraLab_bot` como canal complementario con rate-limit (5 req/min por chat), y costo real por análisis medido vía `usage_metadata`.
+- **Disponibilidad y telemetría de costos:** enlace principal 24/7 en Streamlit Cloud, bot `@ObraLab_bot` como canal complementario con rate-limit (5 req/min por chat), y tokens medidos en vivo vía `usage_metadata` con costo estimado mediante tarifas de referencia.
 """
             )
+
+    with st.container(border=True):
+        st.subheader("Plan de Piloto Real (2 semanas en 1 obra — Validación de Supuestos)")
+        st.markdown(
+            """
+- **Semana 1 (Línea base sin herramienta):** medir tiempo real de consolidación de WhatsApp/correos antes de la sesión ICE, número de restricciones críticas detectadas tarde y PPC semanal real.
+- **Semana 2 (Piloto asistido en obra):** el residente envía reportes por `@ObraLab_bot` o web, oficina técnica valida fechas/categorías en 2 minutos, exporta la **Matriz Excel (.csv)** para la sesión ICE y sella el acta con SHA-256.
+- **Criterio de éxito medible:** reducción comprobada del tiempo de preparación, 0 incidentes de PII expuesta en texto y costo estimado de tokens (`usage_metadata`) menor al 0.1 % del costo de un solo día de cuadrilla parada.
+"""
+        )
 
     st.subheader(f"Fuentes Públicas Oficiales ({len(OFFICIAL_SOURCES_CATALOG)} bloques)")
     cols_src = st.columns(3)

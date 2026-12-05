@@ -130,7 +130,7 @@
     "fuente": "OWASP Top 10 for LLM & GenAI Applications",
     "seccion": "LLM01: Prompt Injection (Inyección Directa e Indirecta en RAG)",
     "tema": "Aislamiento de contexto no confiable y base RAG en modo solo lectura",
-    "contenido": "Para mitigar inyecciones de prompt directas o indirectas, la base de conocimiento RAG debe operar en modo solo lectura con fragmentos curados, separando estrictamente la normativa oficial (<normativa_oficial>) de los datos externos ingresados por usuarios (<datos_obra_no_confiables>) junto con filtros preventivos de directivas adversariales.",
+    "contenido": "Para mitigar inyecciones de prompt directas o indirectas, la base de conocimiento RAG debe operar en modo solo lectura con fragmentos curados, separando estrictamente el bloque de normativa oficial del bloque de datos externos no confiables ingresados por usuarios, junto con filtros preventivos de directivas adversariales.",
     "url_oficial": "https://genai.owasp.org/initiative/owasp-top-10-for-llm-and-genai/",
     "tipo_dato": "Publico oficial"
   },
