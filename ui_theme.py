@@ -1,1116 +1,1172 @@
 """
-Tema visual ObraLab 3D y Accesible para Streamlit (Archivo Completo).
-
-Incluye:
-- Paleta oficial ObraLab (#070B12, #0A101C, #3B82F6, #F1F5F9 + acentos ámbar).
-- Motor de partículas 3D a pantalla completa de laptop con personaje constructor
-  SIN rostro en movimiento activo (flotación, giro 3D y saludo continuo),
-  morfosis en Torre BIM con Grúa y Esfera Geodésica Normativa al hacer scroll.
-- Controles de accesibilidad para adultos mayores (A+ tamaño de letra y Calma).
-- Secciones editoriales limpias sin cajas pesadas sobre el fondo 3D.
-- Animación de flujo ramificado con alineación 1:1 exacta (curvas neón + esferas
-  de energía viajando entre nodos) para st.status() y render_ai_thinking_pipeline().
+ui_theme.py — Sistema de Diseño UI/UX, Accesibilidad Senior y Motor 3D de Partículas
+ObraLab Guard (ConstruThon 2026 — Eje 5)
+Paleta oficial: #070B12 (fondo), #0A101C (superficies), #3B82F6 (primario), #F1F5F9 (texto) + acentos ámbar #F59E0B.
 """
-
-from __future__ import annotations
 
 import streamlit as st
 import streamlit.components.v1 as components
 
 
-OBRALAB_CSS = """
-@import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+def inject_obralab_theme() -> None:
+    """Inyecta el CSS global, el lienzo 3D de pantalla completa y el motor JS en window.parent."""
+    st.markdown(
+        """
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
 
 :root {
-    --bg-void: #070B12;
-    --bg-surface: rgba(10, 16, 28, 0.86);
-    --bg-surface-alt: rgba(13, 21, 38, 0.90);
-    --bg-elevated: #0F172A;
-    --bg-sidebar: rgba(8, 13, 22, 0.97);
-
-    --border-subtle: rgba(241, 245, 249, 0.10);
-    --border-strong: rgba(241, 245, 249, 0.22);
-    --border-blue: rgba(59, 130, 246, 0.56);
-    --border-amber: rgba(245, 158, 11, 0.52);
-
-    --primary-deep: #2563EB;
+    --bg-main: #070B12;
+    --bg-surface: #0A101C;
+    --bg-surface-hover: #10192B;
     --primary: #3B82F6;
-    --primary-bright: #60A5FA;
-    --sky-soft: #BAE6FD;
+    --primary-glow: rgba(59, 130, 246, 0.35);
     --amber: #F59E0B;
-    --gold-soft: #FDE68A;
-    --emerald: #34D399;
-    --rose: #FB7185;
-
-    --text-primary: #E8EEF7;
-    --text-secondary: #B9C7DA;
-    --text-muted: #8FA1B8;
-
-    --font-scale: 1;
-    --radius-sm: 12px;
-    --radius-md: 18px;
-    --radius-lg: 24px;
-    --content-max: min(96vw, 1680px);
+    --amber-soft: #FBBF24;
+    --text-main: #F1F5F9;
+    --text-body: #DCE5F2;
+    --text-muted: #94A3B8;
+    --border-subtle: rgba(148, 163, 184, 0.16);
+    --font-display: 'Plus Jakarta Sans', sans-serif;
+    --font-readable: 'Atkinson Hyperlegible', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    --scale-factor: 1;
 }
 
-body.ol-large-text { --font-scale: 1.15; }
-
-html, body, .stApp {
-    background-color: var(--bg-void) !important;
-    color: var(--text-primary) !important;
-    font-family: 'Atkinson Hyperlegible', 'Plus Jakarta Sans', system-ui, sans-serif !important;
-    -webkit-font-smoothing: antialiased;
+html.obralab-senior-font,
+body.obralab-senior-font {
+    --scale-factor: 1.16;
+    font-size: 18px !important;
 }
 
-section[data-testid="stMain"] .block-container,
-[data-testid="stMainBlockContainer"] {
+/* Fondo base y tipografía descansada */
+html, body, [data-testid="stAppViewContainer"], .stApp {
+    background-color: var(--bg-main) !important;
+    color: var(--text-main) !important;
+    font-family: var(--font-readable) !important;
+}
+
+[data-testid="stHeader"] {
+    background: rgba(7, 11, 18, 0.72) !important;
+    backdrop-filter: blur(10px);
+}
+
+/* Contenedor principal fluido para pantallas de laptop (1366px - 1920px) */
+.block-container {
+    max-width: min(96vw, 1660px) !important;
+    padding-top: 1.2rem !important;
+    padding-left: 2.2rem !important;
+    padding-right: 2.2rem !important;
     position: relative;
     z-index: 2;
-    max-width: var(--content-max) !important;
-    width: 100% !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
-    padding-top: 1.25rem !important;
-    padding-left: clamp(1.5rem, 4vw, 4rem) !important;
-    padding-right: clamp(1.5rem, 4vw, 4rem) !important;
-    padding-bottom: 5.5rem !important;
 }
 
-.stApp p, .stApp li {
-    font-size: calc(1.05rem * var(--font-scale));
-    line-height: 1.72;
-    letter-spacing: 0.008em;
-    color: var(--text-secondary);
-}
-
-.stApp label, .stApp [data-testid="stWidgetLabel"] p {
-    font-size: calc(1.02rem * var(--font-scale)) !important;
-    font-weight: 700 !important;
-    color: var(--text-primary) !important;
-}
-
-.stApp h1, .stApp h2, .stApp h3, .stApp h4 {
-    font-family: 'Plus Jakarta Sans', 'Atkinson Hyperlegible', system-ui, sans-serif;
-    font-weight: 600;
-    color: var(--text-primary) !important;
-    letter-spacing: -0.025em;
-    line-height: 1.2;
-}
-
-/* Canvas 3D fijo de fondo */
-#ol-3d-canvas {
+/* Lienzo 3D fijo de fondo */
+#obralab-3d-canvas {
     position: fixed;
     inset: 0;
     width: 100vw;
     height: 100vh;
-    z-index: 0;
     pointer-events: none;
-}
-
-#ol-3d-veil {
-    position: fixed;
-    inset: 0;
     z-index: 1;
-    pointer-events: none;
-    background: radial-gradient(ellipse 88% 80% at 50% 50%, rgba(7, 11, 18, 0.02) 0%, rgba(7, 11, 18, 0.34) 76%, rgba(7, 11, 18, 0.80) 100%);
+    transition: opacity 0.6s ease;
 }
 
-/* Barra superior y botones de accesibilidad */
+/* Barra superior limpia */
 .ol-navbar {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.55rem 1.05rem;
-    border-radius: 16px;
+    gap: 1rem;
+    padding: 0.75rem 1.25rem;
+    margin-bottom: 1rem;
     background: rgba(10, 16, 28, 0.78);
-    backdrop-filter: blur(18px);
     border: 1px solid var(--border-subtle);
-    margin-bottom: 1.2rem;
+    border-radius: 16px;
+    backdrop-filter: blur(14px);
+    position: relative;
+    z-index: 5;
+}
+
+.ol-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    text-decoration: none;
+}
+
+.ol-brand-badge {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.25), rgba(245, 158, 11, 0.22));
+    border: 1px solid rgba(59, 130, 246, 0.45);
+    display: grid;
+    place-items: center;
+    color: #93C5FD;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 1rem;
 }
 
 .ol-brand-name {
-    font-family: 'Plus Jakarta Sans', sans-serif;
-    font-size: 1.12rem;
-    font-weight: 700;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 1.15rem;
+    color: var(--text-main);
     letter-spacing: -0.02em;
-    color: var(--text-primary);
 }
 
-.ol-brand-name span { color: var(--primary-bright); }
+.ol-brand-sub {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    letter-spacing: 0.08em;
+}
 
-.ol-tool-btn {
-    background: rgba(15, 23, 42, 0.84);
-    color: var(--text-primary);
-    border: 1px solid var(--border-subtle);
+.ol-nav-links {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.ol-nav-pill {
+    padding: 0.45rem 0.95rem;
     border-radius: 999px;
-    padding: 0.4rem 0.85rem;
-    font-family: 'Plus Jakarta Sans', sans-serif;
-    font-size: 0.84rem;
+    font-size: 0.88rem;
     font-weight: 600;
-    cursor: pointer;
-    transition: all 0.25s ease;
+    color: var(--text-body);
+    text-decoration: none;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid transparent;
+    transition: all 0.22s ease;
 }
 
-.ol-tool-btn:hover {
-    border-color: var(--border-blue);
-    background: rgba(59, 130, 246, 0.16);
-}
-
-.ol-tool-btn.is-on {
-    background: rgba(59, 130, 246, 0.28);
-    border-color: var(--primary-bright);
+.ol-nav-pill:hover {
     color: #FFFFFF;
+    background: rgba(59, 130, 246, 0.14);
+    border-color: rgba(59, 130, 246, 0.4);
 }
 
-/* Portada Split a pantalla completa de laptop */
-@keyframes olTitleFloat {
-    0%, 100% { transform: translateY(0px); }
-    50% { transform: translateY(-7px); }
+.ol-nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
 }
 
-@keyframes olGradFlow {
+.ol-util-btn {
+    cursor: pointer;
+    padding: 0.42rem 0.85rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-subtle);
+    background: rgba(15, 23, 42, 0.85);
+    color: var(--text-main);
+    font-family: var(--font-display);
+    font-size: 0.84rem;
+    font-weight: 700;
+    transition: all 0.22s ease;
+}
+
+.ol-util-btn:hover,
+.ol-util-btn.active {
+    border-color: var(--primary);
+    background: rgba(59, 130, 246, 0.22);
+    color: #FFFFFF;
+    box-shadow: 0 0 16px rgba(59, 130, 246, 0.28);
+}
+
+.ol-bot-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.42rem 0.9rem;
+    border-radius: 999px;
+    border: 1px solid rgba(16, 185, 129, 0.4);
+    background: rgba(16, 185, 129, 0.1);
+    color: #6EE7B7;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: all 0.22s ease;
+}
+
+.ol-bot-pill:hover {
+    background: rgba(16, 185, 129, 0.2);
+    transform: translateY(-1px);
+}
+
+.ol-dot-live {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #10B981;
+    box-shadow: 0 0 8px #10B981;
+}
+
+/* HERO SECTION — Asimétrico a pantalla de laptop */
+.ol-hero {
+    min-height: 78vh;
+    display: grid;
+    grid-template-columns: minmax(340px, 52%) 1fr;
+    align-items: center;
+    padding: 2rem 0 3rem 0;
+    position: relative;
+    z-index: 3;
+}
+
+.ol-hero-copy {
+    max-width: 620px;
+}
+
+/* Título ObraLab animado con flujo luminoso y paleta dinámica */
+@keyframes obralabTitleFlow {
     0% { background-position: 0% 50%; }
     50% { background-position: 100% 50%; }
     100% { background-position: 0% 50%; }
 }
 
-.obralab-hero-section {
-    position: relative;
-    min-height: 88svh;
-    width: 100%;
-    display: grid;
-    grid-template-columns: minmax(340px, 44%) 1fr;
-    align-items: center;
-    gap: clamp(1.5rem, 3vw, 3.5rem);
-    padding: 1.2rem 0 2rem;
+@keyframes obralabFloat {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-5px); }
 }
 
-.ol-hero-left { position: relative; z-index: 3; }
-
-.obralab-scroll-title {
-    display: inline-flex;
-    align-items: baseline;
-    margin: 0 0 1.2rem 0;
-    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-    font-size: clamp(4.1rem, 7vw, 6.6rem);
+.ol-hero-title {
+    font-family: var(--font-display);
+    font-size: clamp(3.6rem, 6.2vw, 5.6rem);
     font-weight: 800;
     line-height: 1.02;
-    letter-spacing: -0.04em;
-    filter: drop-shadow(0 14px 32px rgba(59, 130, 246, 0.28));
-    animation: olTitleFloat 5.5s ease-in-out infinite;
-}
-
-body.ol-calm .obralab-scroll-title { animation: none; }
-
-.obralab-scroll-title .ol-ch {
-    display: inline-block;
-    transition: transform 0.25s ease, filter 0.25s ease;
-}
-
-.obralab-scroll-title .ol-ch:hover {
-    transform: translateY(-8px) scale(1.06);
-    filter: brightness(1.2);
-}
-
-.obralab-scroll-title .ol-obra {
-    background: linear-gradient(120deg, #F8FAFC 0%, #DBEAFE 38%, #93C5FD 70%, #F8FAFC 100%);
+    letter-spacing: -0.035em;
+    margin: 0 0 1.15rem 0;
+    background: linear-gradient(115deg, #F8FAFC 0%, #93C5FD 28%, #3B82F6 54%, #FBBF24 78%, #E2E8F0 100%);
     background-size: 240% 240%;
     -webkit-background-clip: text;
-    background-clip: text;
     -webkit-text-fill-color: transparent;
-    animation: olGradFlow 7s ease infinite;
+    animation: obralabTitleFlow 8s ease-in-out infinite, obralabFloat 5.5s ease-in-out infinite;
+    filter: drop-shadow(0 10px 28px rgba(59, 130, 246, 0.24));
 }
 
-.obralab-scroll-title .ol-lab {
-    background: linear-gradient(120deg, #60A5FA 0%, #38BDF8 35%, #FDE68A 68%, #3B82F6 100%);
-    background-size: 260% 260%;
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
-    animation: olGradFlow 6s ease infinite;
-}
-
-.ol-hero-subtitle {
-    max-width: 470px;
-    font-family: 'Plus Jakarta Sans', 'Atkinson Hyperlegible', sans-serif;
-    font-size: calc(1.16rem * var(--font-scale));
-    font-weight: 400;
-    line-height: 1.62;
-    color: var(--text-secondary);
-    margin: 0 0 1.8rem 0;
-    text-shadow: 0 2px 18px rgba(7, 11, 18, 0.96);
-}
-
-.ol-hero-subtitle strong { color: #F1F5F9; font-weight: 600; }
-
-.ol-hero-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.9rem;
-    margin-bottom: 1.8rem;
-}
-
-.ol-cta {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.82rem 1.45rem;
-    border-radius: 14px;
-    font-family: 'Plus Jakarta Sans', sans-serif;
-    font-size: 0.95rem;
-    font-weight: 700;
-    text-decoration: none !important;
-    overflow: hidden;
-    transition: transform 0.25s ease, box-shadow 0.28s ease, border-color 0.25s ease;
-}
-
-.ol-cta-primary {
-    color: #FFFFFF !important;
-    background: linear-gradient(135deg, #2563EB 0%, #3B82F6 55%, #0EA5E9 100%);
-    border: 1px solid rgba(147, 197, 253, 0.55);
-    box-shadow: 0 12px 30px -10px rgba(59, 130, 246, 0.72);
-}
-
-.ol-cta-primary:hover {
-    transform: translateY(-3px) scale(1.02);
-    box-shadow: 0 18px 38px -10px rgba(59, 130, 246, 0.92);
-}
-
-.ol-cta-secondary {
-    color: var(--gold-soft) !important;
-    background: rgba(15, 23, 42, 0.78);
-    border: 1px solid rgba(245, 158, 11, 0.44);
-}
-
-.ol-cta-secondary:hover {
-    transform: translateY(-3px) scale(1.02);
-    background: rgba(245, 158, 11, 0.16);
-    border-color: var(--amber);
-}
-
-/* Capítulos alternados sin cuadros pesados: texto flotante sobre el fondo 3D */
-.ol-story-chapter {
-    min-height: 86svh;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    align-items: center;
-    gap: clamp(2rem, 5vw, 5.5rem);
-    padding: 4rem 0;
-}
-
-.ol-story-chapter.is-right .ol-story-card { grid-column: 2; }
-.ol-story-chapter.is-left .ol-story-card { grid-column: 1; }
-
-.ol-story-card {
-    max-width: 580px;
-    padding: 1.2rem 0 1.2rem clamp(1.25rem, 2.2vw, 2rem);
-    border-radius: 0;
-    background: radial-gradient(ellipse 95% 88% at 45% 50%, rgba(7, 11, 18, 0.62) 0%, rgba(7, 11, 18, 0.18) 65%, transparent 100%);
-    border: none;
-    border-left: 2px solid rgba(59, 130, 246, 0.45);
-    box-shadow: none;
-    transition: border-color 0.3s ease;
-}
-
-.ol-story-card.is-amber { border-left-color: rgba(245, 158, 11, 0.48); }
-.ol-story-card:hover { border-left-color: var(--primary-bright); }
-.ol-story-card.is-amber:hover { border-left-color: var(--amber); }
-
-.ol-story-kicker {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.78rem;
-    font-weight: 600;
-    letter-spacing: 0.14em;
-    color: var(--primary-bright);
-    margin-bottom: 0.8rem;
+.ol-hero-sub {
+    font-family: var(--font-readable);
+    font-size: calc(1.22rem * var(--scale-factor));
+    line-height: 1.55;
+    color: var(--text-body);
+    margin: 0 0 1.85rem 0;
     text-shadow: 0 2px 14px rgba(7, 11, 18, 0.95);
 }
 
-.ol-story-card.is-amber .ol-story-kicker { color: var(--gold-soft); }
-
-.ol-story-title {
-    font-family: 'Plus Jakarta Sans', sans-serif;
-    font-size: clamp(1.9rem, 3.1vw, 2.75rem);
-    font-weight: 600;
-    line-height: 1.16;
-    letter-spacing: -0.03em;
-    color: #F1F5F9;
-    margin-bottom: 1.05rem;
-    text-shadow: 0 4px 24px rgba(7, 11, 18, 0.95);
-}
-
-.ol-story-title .ol-hl-soft {
-    background: linear-gradient(120deg, #93C5FD 0%, #BAE6FD 55%, #FDE68A 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
+.ol-hero-sub strong {
+    color: #FFFFFF;
     font-weight: 700;
 }
 
-.ol-story-text {
-    font-size: calc(1.05rem * var(--font-scale));
-    line-height: 1.74;
-    color: var(--text-secondary);
-    margin-bottom: 1.45rem;
-    text-shadow: 0 2px 18px rgba(7, 11, 18, 0.96);
+/* Botones interactivos del Hero con hover luminoso y shimmer */
+.ol-cta-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 2.2rem;
 }
 
-.ol-pillar-grid { display: flex; flex-direction: column; gap: 0.25rem; }
+.ol-btn-primary,
+.ol-btn-secondary {
+    position: relative;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.85rem 1.55rem;
+    border-radius: 14px;
+    font-family: var(--font-display);
+    font-size: calc(0.98rem * var(--scale-factor));
+    font-weight: 700;
+    text-decoration: none;
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+}
 
-.ol-pillar-row {
+.ol-btn-primary {
+    background: linear-gradient(135deg, #2563EB 0%, #3B82F6 60%, #60A5FA 100%);
+    color: #FFFFFF !important;
+    border: 1px solid rgba(147, 197, 253, 0.55);
+    box-shadow: 0 8px 26px rgba(59, 130, 246, 0.42);
+}
+
+.ol-btn-primary::after,
+.ol-btn-secondary::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -120%;
+    width: 90%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.32), transparent);
+    transform: skewX(-22deg);
+    transition: left 0.55s ease;
+}
+
+.ol-btn-primary:hover::after,
+.ol-btn-secondary:hover::after {
+    left: 140%;
+}
+
+.ol-btn-primary:hover {
+    transform: translateY(-3px) scale(1.02);
+    box-shadow: 0 14px 34px rgba(59, 130, 246, 0.62);
+}
+
+.ol-btn-secondary {
+    background: rgba(10, 16, 28, 0.82);
+    color: #FDE68A !important;
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    backdrop-filter: blur(10px);
+}
+
+.ol-btn-secondary:hover {
+    transform: translateY(-3px) scale(1.02);
+    background: rgba(245, 158, 11, 0.16);
+    border-color: #FBBF24;
+    box-shadow: 0 12px 28px rgba(245, 158, 11, 0.28);
+}
+
+.ol-btn-arrow {
+    display: inline-block;
+    transition: transform 0.25s ease;
+}
+
+.ol-btn-primary:hover .ol-btn-arrow {
+    transform: translateY(3px);
+}
+
+.ol-btn-secondary:hover .ol-btn-arrow {
+    transform: translateX(4px);
+}
+
+.ol-hero-specs {
+    display: flex;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    padding-top: 1.1rem;
+    border-top: 1px solid var(--border-subtle);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.ol-hero-specs span strong {
+    color: var(--text-main);
+    font-weight: 600;
+}
+
+/* Secciones laterales limpias (sin cajas pesadas detrás del texto) */
+.ol-story-section {
+    min-height: 76vh;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 3rem;
+    padding: 3.5rem 0;
+    position: relative;
+    z-index: 3;
+}
+
+.ol-story-right .ol-story-content {
+    grid-column: 2;
+}
+
+.ol-story-left .ol-story-content {
+    grid-column: 1;
+}
+
+.ol-story-content {
+    padding: 0.5rem 0;
+    text-shadow: 0 2px 18px rgba(7, 11, 18, 0.98);
+}
+
+.ol-kicker {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    color: #60A5FA;
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+}
+
+.ol-story-title {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 3.2vw, 2.85rem);
+    font-weight: 800;
+    line-height: 1.14;
+    letter-spacing: -0.025em;
+    color: var(--text-main);
+    margin: 0 0 1rem 0;
+}
+
+.ol-story-title .accent-blue {
+    color: #60A5FA;
+}
+
+.ol-story-title .accent-amber {
+    color: #FBBF24;
+}
+
+.ol-story-desc {
+    font-family: var(--font-readable);
+    font-size: calc(1.08rem * var(--scale-factor));
+    line-height: 1.65;
+    color: var(--text-body);
+    margin: 0 0 1.6rem 0;
+}
+
+.ol-feature-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+}
+
+.ol-feature-item {
     display: flex;
     align-items: flex-start;
-    gap: 0.9rem;
-    padding: 0.8rem 0.7rem;
-    border-radius: 12px;
-    background: transparent;
-    border: none;
-    border-top: 1px solid rgba(241, 245, 249, 0.08);
-    font-size: calc(0.97rem * var(--font-scale));
-    line-height: 1.65;
-    color: var(--text-secondary);
-    text-shadow: 0 2px 16px rgba(7, 11, 18, 0.95);
-    transition: background-color 0.25s ease, transform 0.25s ease;
+    gap: 0.85rem;
+    padding: 0.85rem 1rem;
+    border-left: 2px solid rgba(59, 130, 246, 0.55);
+    background: linear-gradient(90deg, rgba(10, 16, 28, 0.65) 0%, rgba(10, 16, 28, 0.15) 100%);
+    border-radius: 0 12px 12px 0;
+    transition: transform 0.22s ease, border-color 0.22s ease;
 }
 
-.ol-pillar-row:hover { background: rgba(59, 130, 246, 0.08); transform: translateX(4px); }
-.ol-story-card.is-amber .ol-pillar-row:hover { background: rgba(245, 158, 11, 0.08); }
-.ol-pillar-row strong { color: var(--text-primary); }
-
-.ol-pillar-tag {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.76rem;
-    font-weight: 600;
-    color: var(--gold-soft);
-    padding-top: 3px;
-    min-width: 28px;
+.ol-feature-item:hover {
+    transform: translateX(6px);
+    border-left-color: #FBBF24;
 }
 
-/* Tablas, métricas y botones nativos de Streamlit */
-[data-testid="stDataFrame"],
-[data-testid="stDataEditor"] {
-    border-radius: var(--radius-md) !important;
-    border: 1px solid var(--border-subtle) !important;
-    border-top: 3px solid var(--amber) !important;
-    background: var(--bg-surface) !important;
-    overflow: hidden !important;
+.ol-feature-num {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #FBBF24;
+    padding-top: 0.15rem;
+}
+
+.ol-feature-text {
+    font-size: calc(0.98rem * var(--scale-factor));
+    line-height: 1.5;
+    color: var(--text-body);
+}
+
+.ol-feature-text strong {
+    color: #FFFFFF;
+}
+
+/* Estilo refinado para contenedores, tablas y métricas de Streamlit */
+[data-testid="stVerticalBlockBorderWrapper"] {
+    background-color: rgba(10, 16, 28, 0.86) !important;
+    border: 1px solid rgba(59, 130, 246, 0.22) !important;
+    border-radius: 16px !important;
+    backdrop-filter: blur(12px);
+    transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+[data-testid="stVerticalBlockBorderWrapper"]:hover {
+    border-color: rgba(59, 130, 246, 0.45) !important;
+    box-shadow: 0 10px 30px rgba(2, 6, 23, 0.55);
 }
 
 [data-testid="stMetric"] {
-    background: var(--bg-surface) !important;
-    border: 1px solid var(--border-subtle) !important;
-    border-radius: var(--radius-md) !important;
-    padding: 1rem 1.15rem !important;
-}
-
-.stButton > button {
-    border-radius: 14px !important;
-    font-family: 'Plus Jakarta Sans', sans-serif !important;
-    font-weight: 700 !important;
-    min-height: 46px !important;
-    transition: transform 0.22s ease, box-shadow 0.25s ease !important;
-}
-
-.stButton > button:hover {
-    transform: translateY(-2px) !important;
-    box-shadow: 0 12px 26px -10px rgba(59, 130, 246, 0.65) !important;
-}
-
-/* Flujo de nodos ramificado 1:1 exacto mientras la IA piensa */
-@keyframes olDashFlow {
-    from { stroke-dashoffset: 190; }
-    to { stroke-dashoffset: 0; }
-}
-
-@keyframes olNodeAmber {
-    0%, 100% { box-shadow: 0 0 14px -6px rgba(245, 158, 11, 0.40); border-color: rgba(245, 158, 11, 0.48); }
-    50% { box-shadow: 0 0 28px -4px rgba(245, 158, 11, 0.80); border-color: rgba(251, 191, 36, 0.90); }
-}
-
-@keyframes olNodeBlue {
-    0%, 100% { box-shadow: 0 0 14px -6px rgba(59, 130, 246, 0.42); border-color: rgba(59, 130, 246, 0.50); }
-    50% { box-shadow: 0 0 28px -4px rgba(56, 189, 248, 0.82); border-color: rgba(96, 165, 250, 0.92); }
-}
-
-@keyframes olNodeEmerald {
-    0%, 100% { box-shadow: 0 0 16px -6px rgba(52, 211, 153, 0.45); border-color: rgba(52, 211, 153, 0.52); }
-    50% { box-shadow: 0 0 32px -3px rgba(52, 211, 153, 0.90); border-color: rgba(110, 231, 183, 0.95); }
-}
-
-.ol-ai-pipe {
-    border-radius: var(--radius-lg);
     background: rgba(10, 16, 28, 0.88);
     border: 1px solid var(--border-subtle);
-    padding: 1.25rem 1.4rem 1.45rem;
-    margin: 0.75rem 0 1.4rem;
-    overflow-x: auto;
+    border-radius: 14px;
+    padding: 0.9rem 1.1rem;
 }
 
-.ol-ai-stage {
-    position: relative;
-    width: 960px;
-    height: 260px;
-    margin: 0 auto;
+[data-testid="stMetricValue"] {
+    font-family: var(--font-display) !important;
+    color: #F8FAFC !important;
 }
 
-.ol-ai-svg {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 960px;
-    height: 260px;
-    pointer-events: none;
+/* Tablas y Data Editor */
+[data-testid="stDataFrame"],
+[data-testid="stDataEditor"] {
+    border: 1px solid rgba(59, 130, 246, 0.32) !important;
+    border-radius: 14px !important;
+    overflow: hidden;
+    box-shadow: 0 8px 26px rgba(2, 6, 23, 0.45);
+}
+
+/* Botones de Streamlit */
+.stButton > button[kind="primary"] {
+    background: linear-gradient(135deg, #2563EB, #3B82F6) !important;
+    border: 1px solid rgba(147, 197, 253, 0.45) !important;
+    border-radius: 12px !important;
+    font-family: var(--font-display) !important;
+    font-weight: 700 !important;
+    transition: transform 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+.stButton > button[kind="primary"]:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 22px rgba(59, 130, 246, 0.45) !important;
+}
+
+/* Diagrama de flujo ramificado mientras la IA está pensando */
+@keyframes pulseDash {
+    to { stroke-dashoffset: -36; }
+}
+
+@keyframes nodeGlow {
+    0%, 100% { box-shadow: 0 0 0 rgba(59, 130, 246, 0.0); border-color: rgba(59, 130, 246, 0.35); }
+    50% { box-shadow: 0 0 22px rgba(59, 130, 246, 0.48); border-color: #60A5FA; }
+}
+
+.ol-pipe-card {
+    background: rgba(10, 16, 28, 0.94);
+    border: 1px solid rgba(59, 130, 246, 0.38);
+    border-radius: 18px;
+    padding: 1.25rem 1.5rem;
+    margin: 0.75rem 0 1.25rem 0;
+    box-shadow: 0 14px 36px rgba(2, 6, 23, 0.65);
+}
+
+.ol-pipe-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    color: #93C5FD;
+}
+
+.ol-pipe-grid {
+    display: grid;
+    grid-template-columns: 1fr 64px 1fr 64px 1.15fr 64px 1fr;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.ol-node {
+    background: #0F172A;
+    border: 1px solid rgba(59, 130, 246, 0.38);
+    border-radius: 12px;
+    padding: 0.7rem 0.85rem;
+    animation: nodeGlow 2.4s infinite ease-in-out;
+}
+
+.ol-node.amber {
+    border-color: rgba(245, 158, 11, 0.48);
+}
+
+.ol-node.green {
+    border-color: rgba(16, 185, 129, 0.48);
+}
+
+.ol-node-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: #F8FAFC;
+}
+
+.ol-node-sub {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: #94A3B8;
+}
+
+.ol-node-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+}
+
+.ol-wire-svg {
+    width: 100%;
+    height: 150px;
     overflow: visible;
 }
 
-.ol-ai-base {
+.ol-wire-base {
     fill: none;
-    stroke: rgba(148, 163, 184, 0.26);
+    stroke: rgba(148, 163, 184, 0.22);
     stroke-width: 2;
 }
 
-.ol-ai-flow {
+.ol-wire-flow {
     fill: none;
-    stroke-width: 2.8;
-    stroke-linecap: round;
-    stroke-dasharray: 34 156;
-    animation: olDashFlow 2.2s linear infinite;
+    stroke: #38BDF8;
+    stroke-width: 2.5;
+    stroke-dasharray: 8 10;
+    animation: pulseDash 1.1s linear infinite;
 }
 
-.ol-ai-node {
-    position: absolute;
-    z-index: 2;
-    display: flex;
-    align-items: center;
-    gap: 0.7rem;
-    padding: 0 0.9rem;
-    border-radius: 15px;
-    background: rgba(13, 21, 38, 0.94);
-    border: 1px solid rgba(241, 245, 249, 0.14);
+.ol-wire-flow.amber {
+    stroke: #FBBF24;
 }
 
-.ol-ai-ico {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    display: grid;
-    place-items: center;
-    font-size: 0.95rem;
-    flex-shrink: 0;
+.ol-wire-flow.green {
+    stroke: #34D399;
 }
 
-.ol-ai-nt { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.88rem; font-weight: 700; color: #E8EEF7; line-height: 1.2; }
-.ol-ai-ns { font-family: 'JetBrains Mono', monospace; font-size: 0.68rem; color: #8FA1B8; margin-top: 2px; }
-"""
+@media (max-width: 980px) {
+    .ol-hero,
+    .ol-story-section {
+        grid-template-columns: 1fr;
+        min-height: auto;
+    }
+    .ol-story-right .ol-story-content,
+    .ol-story-left .ol-story-content {
+        grid-column: 1;
+    }
+    .ol-pipe-grid {
+        grid-template-columns: 1fr;
+    }
+    .ol-wire-svg {
+        display: none;
+    }
+}
+</style>
+<canvas id="obralab-3d-canvas"></canvas>
+""",
+        unsafe_allow_html=True,
+    )
 
-
-def _build_pipeline_markup(label: str) -> str:
-    """Devuelve el HTML+SVG 960x260 con curvas exactas de puerto a puerto."""
-    return f"""
-    <div class="ol-ai-pipe" data-ol-injected="1">
-      <div style="font-family:'JetBrains Mono',monospace;font-size:0.82rem;color:#BAE6FD;margin-bottom:0.85rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;">
-        <span>⚡ {label}</span>
-        <span style="color:#8FA1B8;">DLP Local · RAG RNE · Cálculo Determinista</span>
-      </div>
-      <div class="ol-ai-stage">
-        <svg class="ol-ai-svg" viewBox="0 0 960 260" width="960" height="260">
-          <defs>
-            <filter id="ol-st-glow" x="-25%" y="-25%" width="150%" height="150%">
-              <feGaussianBlur stdDeviation="2.5" result="b" />
-              <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
-            </filter>
-            <path id="st-p0"  d="M 190 130 L 256 130" />
-            <path id="st-p1a" d="M 432 130 C 474 130, 474 48, 516 48" />
-            <path id="st-p1b" d="M 432 130 L 516 130" />
-            <path id="st-p1c" d="M 432 130 C 474 130, 474 212, 516 212" />
-            <path id="st-p2a" d="M 712 48  C 744 48,  744 130, 774 130" />
-            <path id="st-p2b" d="M 712 130 L 774 130" />
-            <path id="st-p2c" d="M 712 212 C 744 212, 744 130, 774 130" />
-          </defs>
-
-          <use href="#st-p0"  class="ol-ai-base" />
-          <use href="#st-p1a" class="ol-ai-base" />
-          <use href="#st-p1b" class="ol-ai-base" />
-          <use href="#st-p1c" class="ol-ai-base" />
-          <use href="#st-p2a" class="ol-ai-base" />
-          <use href="#st-p2b" class="ol-ai-base" />
-          <use href="#st-p2c" class="ol-ai-base" />
-
-          <use href="#st-p0"  class="ol-ai-flow" stroke="#F59E0B" filter="url(#ol-st-glow)" />
-          <use href="#st-p1a" class="ol-ai-flow" stroke="#60A5FA" style="animation-delay:0.25s" filter="url(#ol-st-glow)" />
-          <use href="#st-p1b" class="ol-ai-flow" stroke="#38BDF8" style="animation-delay:0.45s" filter="url(#ol-st-glow)" />
-          <use href="#st-p1c" class="ol-ai-flow" stroke="#F59E0B" style="animation-delay:0.60s" filter="url(#ol-st-glow)" />
-          <use href="#st-p2a" class="ol-ai-flow" stroke="#34D399" style="animation-delay:0.85s" filter="url(#ol-st-glow)" />
-          <use href="#st-p2b" class="ol-ai-flow" stroke="#34D399" style="animation-delay:0.95s" filter="url(#ol-st-glow)" />
-          <use href="#st-p2c" class="ol-ai-flow" stroke="#34D399" style="animation-delay:1.10s" filter="url(#ol-st-glow)" />
-
-          <circle r="4.2" fill="#FDE68A" filter="url(#ol-st-glow)"><animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#st-p0" /></animateMotion></circle>
-          <circle r="4.0" fill="#93C5FD" filter="url(#ol-st-glow)"><animateMotion dur="2.0s" begin="0.3s" repeatCount="indefinite"><mpath href="#st-p1a" /></animateMotion></circle>
-          <circle r="4.0" fill="#7DD3FC" filter="url(#ol-st-glow)"><animateMotion dur="1.8s" begin="0.45s" repeatCount="indefinite"><mpath href="#st-p1b" /></animateMotion></circle>
-          <circle r="4.0" fill="#FCD34D" filter="url(#ol-st-glow)"><animateMotion dur="2.0s" begin="0.6s" repeatCount="indefinite"><mpath href="#st-p1c" /></animateMotion></circle>
-          <circle r="4.2" fill="#6EE7B7" filter="url(#ol-st-glow)"><animateMotion dur="1.9s" begin="0.9s" repeatCount="indefinite"><mpath href="#st-p2a" /></animateMotion></circle>
-          <circle r="4.2" fill="#6EE7B7" filter="url(#ol-st-glow)"><animateMotion dur="1.7s" begin="1.05s" repeatCount="indefinite"><mpath href="#st-p2b" /></animateMotion></circle>
-          <circle r="4.2" fill="#6EE7B7" filter="url(#ol-st-glow)"><animateMotion dur="1.9s" begin="1.2s" repeatCount="indefinite"><mpath href="#st-p2c" /></animateMotion></circle>
-
-          <circle cx="190" cy="130" r="3.6" fill="#F59E0B" />
-          <circle cx="256" cy="130" r="3.6" fill="#60A5FA" />
-          <circle cx="432" cy="130" r="3.6" fill="#60A5FA" />
-          <circle cx="516" cy="48"  r="3.4" fill="#60A5FA" />
-          <circle cx="516" cy="130" r="3.4" fill="#38BDF8" />
-          <circle cx="516" cy="212" r="3.4" fill="#F59E0B" />
-          <circle cx="712" cy="48"  r="3.4" fill="#34D399" />
-          <circle cx="712" cy="130" r="3.4" fill="#34D399" />
-          <circle cx="712" cy="212" r="3.4" fill="#34D399" />
-          <circle cx="774" cy="130" r="4.0" fill="#34D399" />
-        </svg>
-
-        <div class="ol-ai-node" style="left:14px;top:96px;width:176px;height:68px;animation:olNodeAmber 3.2s ease-in-out infinite;">
-          <div class="ol-ai-ico" style="background:rgba(245,158,11,0.18);color:#FDE68A;">⚡</div>
-          <div><div class="ol-ai-nt">Reporte Campo</div><div class="ol-ai-ns">WhatsApp / PDF</div></div>
-        </div>
-        <div class="ol-ai-node" style="left:256px;top:96px;width:176px;height:68px;animation:olNodeBlue 3.2s ease-in-out 0.5s infinite;">
-          <div class="ol-ai-ico" style="background:rgba(59,130,246,0.18);color:#BAE6FD;">🛡</div>
-          <div><div class="ol-ai-nt">Escudo DLP</div><div class="ol-ai-ns">Redacción PII</div></div>
-        </div>
-        <div class="ol-ai-node" style="left:516px;top:16px;width:196px;height:64px;animation:olNodeBlue 3.2s ease-in-out 1.0s infinite;">
-          <div class="ol-ai-ico" style="background:rgba(59,130,246,0.18);color:#BAE6FD;">📐</div>
-          <div><div class="ol-ai-nt">Extractor VDC</div><div class="ol-ai-ns">Actividades + Fechas</div></div>
-        </div>
-        <div class="ol-ai-node" style="left:516px;top:98px;width:196px;height:64px;animation:olNodeBlue 3.2s ease-in-out 1.2s infinite;">
-          <div class="ol-ai-ico" style="background:rgba(56,189,248,0.18);color:#BAE6FD;">📚</div>
-          <div><div class="ol-ai-nt">Normativa RAG</div><div class="ol-ai-ns">RNE · ISO 19650</div></div>
-        </div>
-        <div class="ol-ai-node" style="left:516px;top:180px;width:196px;height:64px;animation:olNodeAmber 3.2s ease-in-out 1.4s infinite;">
-          <div class="ol-ai-ico" style="background:rgba(245,158,11,0.18);color:#FDE68A;">🔒</div>
-          <div><div class="ol-ai-nt">Barrera OWASP</div><div class="ol-ai-ns">Anti Prompt Injection</div></div>
-        </div>
-        <div class="ol-ai-node" style="left:774px;top:96px;width:172px;height:68px;animation:olNodeEmerald 3.2s ease-in-out 1.9s infinite;">
-          <div class="ol-ai-ico" style="background:rgba(52,211,153,0.18);color:#A7F3D0;">✓</div>
-          <div><div class="ol-ai-nt">Acta SHA-256</div><div class="ol-ai-ns">Python + QR</div></div>
-        </div>
-      </div>
-    </div>
-    """
-
-
-OBRALAB_3D_JS = f"""
+    components.html(
+        """
 <script>
-(() => {{
-  try {{
-    const parentWin = window.parent;
-    const parentDoc = parentWin.document;
-    if (!parentDoc || parentDoc.getElementById("ol-3d-canvas")) return;
+(function() {
+    const win = window.parent;
+    const doc = window.parent.document;
 
-    const canvas = parentDoc.createElement("canvas");
-    canvas.id = "ol-3d-canvas";
-    parentDoc.body.prepend(canvas);
+    // Limpiar instancias previas al recargar Streamlit
+    if (typeof win.__obralabCleanup === "function") {
+        try { win.__obralabCleanup(); } catch (e) {}
+    }
 
-    const veil = parentDoc.createElement("div");
-    veil.id = "ol-3d-veil";
-    parentDoc.body.insertBefore(veil, canvas.nextSibling);
+    let rafId = null;
+    let bootInterval = null;
 
-    const ctx = canvas.getContext("2d", {{ alpha: true }});
-    let width = parentWin.innerWidth;
-    let height = parentWin.innerHeight;
-    let dpr = Math.min(parentWin.devicePixelRatio || 1, 2);
+    function initEngine() {
+        const canvas = doc.getElementById("obralab-3d-canvas");
+        if (!canvas) return false;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return false;
 
-    function resize() {{
-      width = parentWin.innerWidth;
-      height = parentWin.innerHeight;
-      dpr = Math.min(parentWin.devicePixelRatio || 1, 2);
-      canvas.width = Math.floor(width * dpr);
-      canvas.height = Math.floor(height * dpr);
-      canvas.style.width = width + "px";
-      canvas.style.height = height + "px";
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }}
-    resize();
-    parentWin.addEventListener("resize", resize);
+        let width = (canvas.width = win.innerWidth);
+        let height = (canvas.height = win.innerHeight);
 
-    const SPRITE_COLORS = [
-      {{ core: "#DBEAFE", mid: "rgba(59, 130, 246, 0.92)", edge: "rgba(59, 130, 246, 0)" }},
-      {{ core: "#E0F2FE", mid: "rgba(56, 189, 248, 0.94)", edge: "rgba(56, 189, 248, 0)" }},
-      {{ core: "#FEF08A", mid: "rgba(245, 158, 11, 0.95)", edge: "rgba(245, 158, 11, 0)" }},
-      {{ core: "#FFFBEB", mid: "rgba(251, 191, 36, 0.96)", edge: "rgba(251, 191, 36, 0)" }},
-      {{ core: "#FFFFFF", mid: "rgba(241, 245, 249, 0.95)", edge: "rgba(241, 245, 249, 0)" }}
-    ];
+        const mouse = { x: -9999, y: -9999, active: false };
+        let scrollY = win.scrollY || 0;
 
-    const sprites = SPRITE_COLORS.map((pal) => {{
-      const c = parentDoc.createElement("canvas");
-      c.width = 20;
-      c.height = 20;
-      const gctx = c.getContext("2d");
-      const grad = gctx.createRadialGradient(10, 10, 1.5, 10, 10, 9.5);
-      grad.addColorStop(0, pal.core);
-      grad.addColorStop(0.45, pal.mid);
-      grad.addColorStop(0.76, pal.edge);
-      grad.addColorStop(1, pal.edge);
-      gctx.fillStyle = grad;
-      gctx.fillRect(0, 0, 20, 20);
-      return c;
-    }});
+        const onResize = () => {
+            width = canvas.width = win.innerWidth;
+            height = canvas.height = win.innerHeight;
+        };
+        const onMouseMove = (e) => {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+            mouse.active = true;
+        };
+        const onMouseLeave = () => {
+            mouse.active = false;
+        };
+        const onScroll = () => {
+            scrollY = win.scrollY || 0;
+        };
+        const onDocClick = (e) => {
+            const target = e.target.closest("[data-ol-action]");
+            if (!target) return;
+            const action = target.getAttribute("data-ol-action");
+            if (action === "toggle-font") {
+                doc.documentElement.classList.toggle("obralab-senior-font");
+                doc.body.classList.toggle("obralab-senior-font");
+                target.classList.toggle("active");
+            } else if (action === "toggle-calm") {
+                doc.body.classList.toggle("obralab-calm");
+                target.classList.toggle("active");
+            }
+        };
 
-    function seeded(s) {{
-      const x = Math.sin(s * 12.9898 + 78.233) * 43758.5453;
-      return x - Math.floor(x);
-    }}
+        win.addEventListener("resize", onResize);
+        win.addEventListener("mousemove", onMouseMove);
+        win.addEventListener("mouseleave", onMouseLeave);
+        win.addEventListener("scroll", onScroll, { passive: true });
+        doc.addEventListener("click", onDocClick);
 
-    function lerp(a, b, t) {{ return a + (b - a) * t; }}
-    function clamp01(v) {{ return Math.max(0, Math.min(1, v)); }}
+        // Generador de silueta 3D: Ingeniero Constructor SIN ROSTRO (casco, chaleco reflectante, plano BIM, brazo saludando)
+        const COUNT = 2600;
+        function buildEngineerPoints(n) {
+            const pts = [];
+            for (let i = 0; i < n; i++) {
+                const u = Math.random();
+                let x = 0, y = 0, z = 0, r = 59, g = 130, b = 246, size = 1.9, part = "body";
 
-    const COUNT = 3000;
-    const STAR_COUNT = 150;
-    const particles = [];
-    const bgStars = [];
+                if (u < 0.22) {
+                    // Casco de obra ámbar con visera y cresta superior
+                    const theta = Math.random() * Math.PI * 2;
+                    const phi = Math.random() * Math.PI * 0.52;
+                    const rad = 0.44;
+                    x = rad * Math.sin(phi) * Math.cos(theta);
+                    y = -0.92 - rad * Math.cos(phi) * 0.85;
+                    z = rad * Math.sin(phi) * Math.sin(theta);
+                    if (Math.abs(x) < 0.06 && y < -1.12) {
+                        y -= 0.05; // cresta
+                    }
+                    if (z > 0.15 && y > -0.98) {
+                        z += 0.14; // visera frontal
+                    }
+                    r = 251; g = 191; b = 36; size = 2.1; part = "hat";
+                } else if (u < 0.37) {
+                    // Cabeza lisa sin rostro (silueta limpia)
+                    const theta = Math.random() * Math.PI * 2;
+                    const phi = Math.acos(2 * Math.random() - 1);
+                    const rad = 0.34;
+                    x = rad * Math.sin(phi) * Math.cos(theta);
+                    y = -0.62 + rad * Math.cos(phi) * 0.92;
+                    z = rad * Math.sin(phi) * Math.sin(theta);
+                    r = 226; g = 232; b = 240; size = 1.75; part = "head";
+                } else if (u < 0.64) {
+                    // Torso y chaleco de seguridad azul con franjas reflectantes ámbar
+                    const t = Math.random();
+                    const angle = Math.random() * Math.PI * 2;
+                    const rx = 0.38 + t * 0.08;
+                    const rz = 0.24 + t * 0.04;
+                    x = rx * Math.cos(angle);
+                    y = -0.24 + t * 0.68;
+                    z = rz * Math.sin(angle);
+                    const isStripe = (Math.abs(Math.abs(x) - 0.17) < 0.055) || (Math.abs(y - 0.26) < 0.05);
+                    if (isStripe) {
+                        r = 251; g = 191; b = 36; size = 2.05;
+                    } else {
+                        r = 59; g = 130; b = 246; size = 1.9;
+                    }
+                    part = "torso";
+                } else if (u < 0.74) {
+                    // Brazo derecho levantado saludando (animado)
+                    const t = Math.random();
+                    const angle = Math.random() * Math.PI * 2;
+                    const rad = 0.11;
+                    x = -0.45 - t * 0.34 + rad * Math.cos(angle);
+                    y = -0.16 - t * 0.44 + rad * Math.sin(angle);
+                    z = 0.08 + rad * Math.sin(angle);
+                    r = 96; g = 165; b = 250; size = 1.9; part = "wave";
+                } else if (u < 0.86) {
+                    // Brazo izquierdo sosteniendo plano arquitectónico BIM
+                    if (Math.random() < 0.35) {
+                        const t = Math.random();
+                        x = 0.42 + t * 0.18;
+                        y = -0.14 + t * 0.24;
+                        z = 0.15 + t * 0.25;
+                        r = 96; g = 165; b = 250; size = 1.85;
+                    } else {
+                        // Plano BIM con retícula luminosa
+                        const pu = (Math.random() - 0.5) * 0.52;
+                        const pv = (Math.random() - 0.5) * 0.38;
+                        x = 0.56 + pu * 0.75;
+                        y = 0.05 + pv;
+                        z = 0.42 - pu * 0.45;
+                        r = 125; g = 211; b = 252; size = 2.0;
+                    }
+                    part = "plan";
+                } else {
+                    // Piernas separadas y botas de seguridad
+                    const isLeft = Math.random() < 0.5;
+                    const t = Math.random();
+                    const angle = Math.random() * Math.PI * 2;
+                    const rad = t > 0.84 ? 0.15 : 0.125;
+                    x = (isLeft ? -0.19 : 0.19) + rad * Math.cos(angle);
+                    y = 0.46 + t * 0.62;
+                    z = (t > 0.84 ? 0.06 : 0) + rad * Math.sin(angle);
+                    if (t > 0.84) {
+                        r = 245; g = 158; b = 11; size = 2.0;
+                    } else {
+                        r = 59; g = 130; b = 246; size = 1.85;
+                    }
+                    part = "legs";
+                }
+                pts.push({ x, y, z, r, g, b, size, part });
+            }
+            return pts;
+        }
 
-    // Personaje Constructor 3D SIN ROSTRO + brazo izquierdo saludando + tableta BIM
-    function sampleConstructionCharacter(i) {{
-      const r1 = seeded(i * 7 + 13), r2 = seeded(i * 11 + 29), r3 = seeded(i * 17 + 47), r4 = seeded(i * 23 + 61);
-      let x = 0, y = 0, z = 0, col = 0, animGroup = 0, boost = 1.0;
+        // Etapa 1: Torre BIM + Grúa Torre
+        function buildTowerPoints(n) {
+            const pts = [];
+            for (let i = 0; i < n; i++) {
+                const u = Math.random();
+                let x = 0, y = 0, z = 0, r = 59, g = 130, b = 246, size = 1.85, part = "tower";
+                if (u < 0.68) {
+                    // Estructura reticulada de edificio BIM (6 losas + columnas)
+                    const floor = Math.floor(Math.random() * 6);
+                    const fy = 0.85 - floor * 0.28;
+                    if (Math.random() < 0.55) {
+                        // Losa
+                        const edge = Math.floor(Math.random() * 4);
+                        const s = (Math.random() - 0.5) * 0.95;
+                        if (edge === 0) { x = s; z = -0.475; }
+                        else if (edge === 1) { x = s; z = 0.475; }
+                        else if (edge === 2) { x = -0.475; z = s; }
+                        else { x = 0.475; z = s; }
+                        y = fy;
+                        r = 96; g = 165; b = 250;
+                    } else {
+                        // Columna vertical
+                        const cx = (Math.floor(Math.random() * 3) - 1) * 0.46;
+                        const cz = (Math.floor(Math.random() * 3) - 1) * 0.46;
+                        x = cx; z = cz;
+                        y = 0.85 - Math.random() * 1.45;
+                        r = 59; g = 130; b = 246;
+                    }
+                } else {
+                    // Grúa torre en ámbar
+                    if (Math.random() < 0.45) {
+                        // Mástil vertical
+                        x = -0.68 + (Math.random() - 0.5) * 0.08;
+                        z = -0.25 + (Math.random() - 0.5) * 0.08;
+                        y = 0.85 - Math.random() * 1.95;
+                    } else {
+                        // Pluma horizontal y cable
+                        const jt = Math.random();
+                        x = -0.85 + jt * 1.65;
+                        y = -1.12 + (Math.random() - 0.5) * 0.06;
+                        z = -0.25;
+                        if (jt > 0.72 && Math.random() < 0.35) {
+                            y += Math.random() * 0.55; // cable de izaje
+                        }
+                    }
+                    r = 251; g = 191; b = 36; size = 2.0; part = "crane";
+                }
+                pts.push({ x, y, z, r, g, b, size, part });
+            }
+            return pts;
+        }
 
-      if (r1 < 0.30) {{
-        animGroup = 1;
-        if (r2 < 0.56) {{
-          const u = r3 * Math.PI * 2, v = Math.acos(1 - r4 * 0.90);
-          x = Math.cos(u) * Math.sin(v) * 66;
-          y = -92 - Math.cos(v) * 56;
-          z = Math.sin(u) * Math.sin(v) * 68;
-          if (Math.abs(x) < 12 && v < 1.15) {{ y -= 9 * Math.cos(v * 0.65); boost = 1.24; }}
-          col = (Math.abs(x) < 12 || r4 > 0.78) ? 3 : 2;
-        }} else if (r2 < 0.86) {{
-          const u = r3 * Math.PI * 2, isFront = Math.sin(u) > -0.15;
-          const brimW = isFront ? (12 + 28 * Math.max(0, Math.sin(u))) : 10;
-          const rad = 65 + (r4 > 0.72 ? 1.0 : r4) * brimW;
-          x = Math.cos(u) * rad;
-          z = Math.sin(u) * (rad + (isFront ? 6 : 0));
-          y = -92 + (isFront ? 4 * Math.sin(u) : 1);
-          col = r4 > 0.72 ? 3 : 2;
-          if (r4 > 0.72) boost = 1.24;
-        }} else {{
-          const u = r3 * Math.PI * 2;
-          x = Math.cos(u) * 66; z = Math.sin(u) * 68; y = -90 + (r4 - 0.5) * 3;
-          col = 3; boost = 1.16;
-        }}
-      }} else if (r1 < 0.48) {{
-        animGroup = 1;
-        const u = r2 * Math.PI * 2, phi = 0.42 * Math.PI + r3 * 0.50 * Math.PI;
-        x = Math.cos(u) * Math.sin(phi) * 52;
-        y = -84 - Math.cos(phi) * 48;
-        z = Math.sin(u) * Math.sin(phi) * 50;
-        const rim = Math.abs(Math.cos(u));
-        col = rim > 0.76 ? 4 : (r4 > 0.45 ? 1 : 0);
-        boost = rim > 0.76 ? 1.15 : 0.92;
-      }} else if (r1 < 0.70) {{
-        if (r2 < 0.08) {{
-          const u = r3 * Math.PI * 2;
-          x = Math.cos(u) * 14; y = -32 + r4 * 16; z = Math.sin(u) * 14; col = 1;
-        }} else {{
-          const u = r3 * Math.PI * 2, h = r4;
-          x = Math.cos(u) * (39 + h * 7);
-          y = -16 + h * 80;
-          z = Math.sin(u) * (26 + h * 4);
-          const isH1 = Math.abs(h - 0.62) < 0.065, isH2 = Math.abs(h - 0.84) < 0.065;
-          const isV = Math.abs(Math.abs(x) - 18) < 5.5 && h < 0.62;
-          if (isH1 || isH2 || isV) {{ col = 3; boost = 1.26; }}
-          else if (h < 0.14 && Math.abs(x) < 22) {{ col = 4; boost = 1.10; }}
-          else col = 0;
-        }}
-      }} else if (r1 < 0.80) {{
-        animGroup = 3;
-        const t = r2, ang = r3 * Math.PI * 2, rad = t > 0.82 ? 12.5 : 10.5;
-        const shX = -42, shY = -8, shZ = 4, elX = -74, elY = -20, elZ = 16, haX = -92, haY = -78, haZ = 28;
-        if (t < 0.48) {{
-          const k = t / 0.48;
-          x = lerp(shX, elX, k) + Math.cos(ang) * rad;
-          y = lerp(shY, elY, k) + Math.sin(ang) * rad;
-          z = lerp(shZ, elZ, k) + Math.sin(ang) * rad;
-        }} else {{
-          const k = (t - 0.48) / 0.52;
-          x = lerp(elX, haX, k) + Math.cos(ang) * rad;
-          y = lerp(elY, haY, k) + Math.sin(ang) * rad;
-          z = lerp(elZ, haZ, k) + Math.sin(ang) * rad;
-        }}
-        col = t > 0.80 ? 3 : (r4 > 0.5 ? 1 : 0);
-        if (t > 0.80) boost = 1.24;
-      }} else if (r1 < 0.89) {{
-        animGroup = 2;
-        if (r2 < 0.58) {{
-          const u = (r3 - 0.5) * 2, v = (r4 - 0.5) * 2;
-          const isBorder = Math.abs(u) > 0.86 || Math.abs(v) > 0.85;
-          const isGrid = (Math.abs((u * 3) % 1) < 0.10 || Math.abs((v * 2) % 1) < 0.10);
-          x = 64 + u * 34; y = 14 + v * 28 - u * 8; z = 44 - v * 16 - u * 10;
-          col = isBorder ? 1 : (isGrid ? 4 : 1);
-          boost = isBorder ? 1.32 : 1.08;
-        }} else {{
-          const t = r3, ang = r4 * Math.PI * 2, rad = t > 0.82 ? 11.5 : 10;
-          const elX = 64, elY = 18, elZ = 14, haX = 56, haY = 24, haZ = 38;
-          if (t < 0.5) {{
-            const k = t * 2;
-            x = lerp(42, elX, k) + Math.cos(ang) * rad;
-            y = lerp(-8, elY, k) + Math.sin(ang) * rad;
-            z = lerp(4, elZ, k) + Math.sin(ang) * rad;
-          }} else {{
-            const k = (t - 0.5) * 2;
-            x = lerp(elX, haX, k) + Math.cos(ang) * rad;
-            y = lerp(elY, haY, k) + Math.sin(ang) * rad;
-            z = lerp(elZ, haZ, k) + Math.sin(ang) * rad;
-          }}
-          col = t > 0.80 ? 3 : 0;
-        }}
-      }} else {{
-        const side = r2 < 0.5 ? -23 : 23, t = r3, ang = r4 * Math.PI * 2;
-        if (t < 0.72) {{
-          const rad = 14.5 - t * 2;
-          x = side + Math.cos(ang) * rad; y = 65 + t * 76; z = Math.sin(ang) * rad; col = 0;
-        }} else {{
-          const bt = (t - 0.72) / 0.28;
-          x = side + Math.cos(ang) * 16; y = 120 + bt * 20; z = 8 + Math.sin(ang) * 21;
-          col = bt > 0.55 ? 3 : 2; boost = 1.15;
-        }}
-      }}
-      return {{ x, y, z, col, animGroup, boost }};
-    }}
+        // Etapa 2: Esfera Geodésica + Anillos Orbitales (Escudo Ciber + RAG)
+        function buildSpherePoints(n) {
+            const pts = [];
+            for (let i = 0; i < n; i++) {
+                const u = Math.random();
+                let x = 0, y = 0, z = 0, r = 59, g = 130, b = 246, size = 1.9, part = "sphere";
+                if (u < 0.72) {
+                    const theta = Math.random() * Math.PI * 2;
+                    const phi = Math.acos(2 * Math.random() - 1);
+                    const rad = 0.74;
+                    x = rad * Math.sin(phi) * Math.cos(theta);
+                    y = rad * Math.cos(phi);
+                    z = rad * Math.sin(phi) * Math.sin(theta);
+                    r = 56; g = 189; b = 248;
+                } else {
+                    const ang = Math.random() * Math.PI * 2;
+                    const rad = 1.06 + (Math.random() - 0.5) * 0.05;
+                    x = rad * Math.cos(ang);
+                    z = rad * Math.sin(ang);
+                    y = x * 0.34;
+                    r = 251; g = 191; b = 36; size = 2.1; part = "orbit";
+                }
+                pts.push({ x, y, z, r, g, b, size, part });
+            }
+            return pts;
+        }
 
-    function sampleBimTowerCrane(i) {{
-      const r1 = seeded(i * 13 + 5), r2 = seeded(i * 19 + 11), r3 = seeded(i * 29 + 17);
-      let x = 0, y = 0, z = 0, col = 0;
-      if (r1 < 0.68) {{
-        const floor = Math.floor(r2 * 7), edge = Math.floor(r3 * 4), t = seeded(i * 31 + 7);
-        const w = 88, d = 66;
-        if (seeded(i * 37) < 0.62) {{
-          y = 128 - floor * 33;
-          if (edge === 0) {{ x = lerp(-w, w, t); z = -d; }}
-          else if (edge === 1) {{ x = w; z = lerp(-d, d, t); }}
-          else if (edge === 2) {{ x = lerp(w, -w, t); z = d; }}
-          else {{ x = -w; z = lerp(d, -d, t); }}
-          col = floor === 6 ? 2 : (r3 > 0.5 ? 1 : 0);
-        }} else {{
-          x = (edge === 0 || edge === 3) ? -w : w;
-          z = (edge < 2) ? -d : d;
-          y = lerp(128, -70, t);
-          col = 0;
-        }}
-      }} else if (r1 < 0.84) {{
-        const side = Math.floor(r3 * 4);
-        x = -110 + ((side === 0 || side === 3) ? -9 : 9);
-        z = -24 + ((side < 2) ? -9 : 9);
-        y = lerp(132, -138, r2);
-        col = 2;
-      }} else if (r1 < 0.95) {{
-        x = lerp(-158, 126, r2); y = -134 + (r3 - 0.5) * 14; z = -24; col = r2 > 0.25 ? 3 : 2;
-      }} else {{
-        x = 46; y = lerp(-132, -32, r2); z = -24; col = 4;
-      }}
-      return {{ x, y, z, col }};
-    }}
+        const shape0 = buildEngineerPoints(COUNT);
+        const shape1 = buildTowerPoints(COUNT);
+        const shape2 = buildSpherePoints(COUNT);
 
-    function sampleNormativeSphere(i) {{
-      const r1 = seeded(i * 17 + 3), r2 = seeded(i * 23 + 9), r3 = seeded(i * 31 + 19);
-      let x = 0, y = 0, z = 0, col = 1;
-      if (r1 < 0.68) {{
-        const u = r2 * Math.PI * 2, v = Math.acos(2 * r3 - 1), R = 112;
-        x = Math.sin(v) * Math.cos(u) * R; y = Math.cos(v) * R; z = Math.sin(v) * Math.sin(u) * R;
-        col = Math.abs(Math.cos(v)) < 0.16 ? 3 : (r3 > 0.5 ? 1 : 0);
-      }} else if (r1 < 0.86) {{
-        const u = r2 * Math.PI * 2, R = 152 + (r3 - 0.5) * 14;
-        const rx = Math.cos(u) * R, rz = Math.sin(u) * R;
-        x = rx; y = rz * Math.sin(0.52); z = rz * Math.cos(0.52); col = 2;
-      }} else {{
-        const u = r2 * Math.PI * 2, R = 136 + (r3 - 0.5) * 10;
-        const rx = Math.cos(u) * R, rz = Math.sin(u) * R;
-        x = rx * Math.cos(0.35) - rz * Math.sin(0.35);
-        y = rz * Math.sin(-0.62);
-        z = rx * Math.sin(0.35) + rz * Math.cos(0.35) * Math.cos(-0.62);
-        col = 4;
-      }}
-      return {{ x, y, z, col }};
-    }}
+        const particles = shape0.map((p) => ({
+            x: (Math.random() - 0.5) * 2.5,
+            y: (Math.random() - 0.5) * 2.5,
+            z: (Math.random() - 0.5) * 2.5,
+            vx: 0, vy: 0, vz: 0,
+            r: p.r, g: p.g, b: p.b,
+            size: p.size,
+            part: p.part
+        }));
 
-    for (let i = 0; i < COUNT; i++) {{
-      const s0 = sampleConstructionCharacter(i);
-      const s1 = sampleBimTowerCrane(i);
-      const s2 = sampleNormativeSphere(i);
-      const r1 = seeded(i * 3 + 1), r2 = seeded(i * 5 + 2), r3 = seeded(i * 7 + 3);
-      const burstA = r1 * Math.PI * 2, burstR = 90 + r2 * 240;
-      particles.push({{
-        t0: [s0.x, s0.y, s0.z], c0: s0.col, animGroup: s0.animGroup, boost: s0.boost || 1.0,
-        t1: [s1.x, s1.y, s1.z], c1: s1.col,
-        t2: [s2.x, s2.y, s2.z], c2: s2.col,
-        t3: [(r1 - 0.5) * 950, (r2 - 0.5) * 620, (r3 - 0.5) * 420],
-        burst: [Math.cos(burstA) * burstR, (r3 - 0.5) * 240, Math.sin(burstA) * burstR],
-        size: 1.75 + r2 * 1.65,
-        phase: r1 * Math.PI * 2
-      }});
-    }}
+        let time = 0;
+        function animate() {
+            const isCalm = doc.body.classList.contains("obralab-calm");
+            if (!isCalm) time += 0.022;
 
-    for (let i = 0; i < STAR_COUNT; i++) {{
-      bgStars.push({{
-        x: seeded(i * 19 + 1) * 2 - 1,
-        y: seeded(i * 23 + 2) * 2 - 1,
-        r: 0.6 + seeded(i * 29 + 3) * 1.4,
-        a: 0.16 + seeded(i * 31 + 4) * 0.45,
-        p: seeded(i * 37 + 5) * Math.PI * 2
-      }});
-    }}
+            ctx.clearRect(0, 0, width, height);
 
-    let mouseX = width * 0.72, mouseY = height * 0.5, normX = 0, normY = 0;
-    let targetScene = 0, currentScene = 0;
+            // Determinar etapa según progreso de scroll
+            const progress = scrollY / Math.max(height * 0.78, 1);
+            let targetShape = shape0;
+            let cx = width * 0.73;
+            let cy = height * 0.52;
+            let scale = Math.min(width, height) * 0.36;
+            let alphaMult = 0.92;
 
-    parentWin.addEventListener("mousemove", (e) => {{
-      mouseX = e.clientX; mouseY = e.clientY;
-      normX = (e.clientX / Math.max(1, width)) * 2 - 1;
-      normY = (e.clientY / Math.max(1, height)) * 2 - 1;
-    }});
+            if (progress < 0.65) {
+                targetShape = shape0;
+                cx = width * 0.73;
+                cy = height * 0.52;
+            } else if (progress < 1.55) {
+                targetShape = shape1;
+                cx = width * 0.26;
+                cy = height * 0.54;
+            } else if (progress < 2.45) {
+                targetShape = shape2;
+                cx = width * 0.74;
+                cy = height * 0.54;
+            } else {
+                targetShape = shape2;
+                cx = width * 0.5;
+                cy = height * 0.5;
+                alphaMult = 0.16;
+            }
 
-    function getScrollContainer() {{
-      return parentDoc.querySelector('section[data-testid="stMain"]') || parentDoc.documentElement;
-    }}
+            canvas.style.opacity = isCalm ? "0.28" : String(alphaMult);
 
-    function updateScroll() {{
-      const sc = getScrollContainer();
-      const top = sc.scrollTop || parentWin.scrollY || 0;
-      const vh = Math.max(1, height);
-      targetScene = Math.min(3, top / (vh * 0.85));
-    }}
+            // Rotación continua suave (el personaje siempre se mueve al inicio)
+            const rotY = progress < 0.65
+                ? Math.sin(time * 0.85) * 0.42
+                : time * 0.45;
+            const cosY = Math.cos(rotY);
+            const sinY = Math.sin(rotY);
+            const waveAngle = Math.sin(time * 3.4) * 0.24;
 
-    parentWin.addEventListener("scroll", updateScroll, {{ passive: true }});
-    const mainSec = parentDoc.querySelector('section[data-testid="stMain"]');
-    if (mainSec) mainSec.addEventListener("scroll", updateScroll, {{ passive: true }});
+            for (let i = 0; i < COUNT; i++) {
+                const p = particles[i];
+                const t = targetShape[i];
 
-    // Vincula botones A+ y Calma si se renderiza la barra superior
-    parentDoc.addEventListener("click", (e) => {{
-      const btn = e.target.closest("[data-ol-action]");
-      if (!btn) return;
-      const act = btn.getAttribute("data-ol-action");
-      if (act === "font") {{
-        parentDoc.body.classList.toggle("ol-large-text");
-        btn.classList.toggle("is-on");
-      }} else if (act === "calm") {{
-        parentDoc.body.classList.toggle("ol-calm");
-        btn.classList.toggle("is-on");
-      }}
-    }});
+                let tx = t.x;
+                let ty = t.y;
+                let tz = t.z;
 
-    // Inyección automática del diagrama ramificado 1:1 en st.status cuando la IA piensa
-    const pipeHTML = `{_build_pipeline_markup("Ejecutando flujo DLP → Extractor VDC + RAG RNE + OWASP → Python Determinista...")}`;
+                // Animación del brazo saludando desde el segundo 0
+                if (progress < 0.65 && t.part === "wave") {
+                    const pivotX = -0.45;
+                    const pivotY = -0.16;
+                    const dx = tx - pivotX;
+                    const dy = ty - pivotY;
+                    tx = pivotX + dx * Math.cos(waveAngle) - dy * Math.sin(waveAngle);
+                    ty = pivotY + dx * Math.sin(waveAngle) + dy * Math.cos(waveAngle);
+                }
 
-    const mo = new MutationObserver(() => {{
-      parentDoc.querySelectorAll('[data-testid="stStatusWidget"]').forEach((w) => {{
-        if (!w.querySelector('[data-ol-injected="1"]')) {{
-          const wrap = parentDoc.createElement("div");
-          wrap.innerHTML = pipeHTML.trim();
-          w.appendChild(wrap.firstElementChild);
-        }}
-      }});
-    }});
-    mo.observe(parentDoc.body, {{ childList: true, subtree: true }});
+                // Interpolación suave hacia el objetivo
+                p.x += (tx - p.x) * 0.085;
+                p.y += (ty - p.y) * 0.085;
+                p.z += (tz - p.z) * 0.085;
+                p.r += (t.r - p.r) * 0.08;
+                p.g += (t.g - p.g) * 0.08;
+                p.b += (t.b - p.b) * 0.08;
 
-    function render(time) {{
-      ctx.clearRect(0, 0, width, height);
-      const calm = parentDoc.body.classList.contains("ol-calm");
-      currentScene += (targetScene - currentScene) * (calm ? 0.04 : 0.075);
+                // Rotación 3D en eje Y
+                const rx = p.x * cosY - p.z * sinY;
+                const rz = p.x * sinY + p.z * cosY;
+                const fov = 3.1 / (3.1 + rz);
 
-      for (let i = 0; i < bgStars.length; i++) {{
-        const st = bgStars[i];
-        const sx = (st.x * 0.5 + 0.5) * width - normX * 14;
-        const sy = (st.y * 0.5 + 0.5) * height - normY * 10;
-        const tw = calm ? 0.85 : 0.55 + 0.45 * Math.sin(time * 0.0016 + st.p);
-        ctx.globalAlpha = st.a * tw;
-        ctx.fillStyle = "#CBD5E1";
-        ctx.beginPath();
-        ctx.arc(sx, sy, st.r, 0, Math.PI * 2);
-        ctx.fill();
-      }}
+                let sx = cx + rx * scale * fov;
+                let sy = cy + p.y * scale * fov;
 
-      const isMobile = width < 960;
-      const unit = Math.min(width * (isMobile ? 0.85 : 0.52), height * 0.90) / 285;
+                // Interacción suave al pasar el mouse
+                if (mouse.active && !isCalm) {
+                    const mdx = sx - mouse.x;
+                    const mdy = sy - mouse.y;
+                    const dist = Math.hypot(mdx, mdy);
+                    if (dist < 110 && dist > 0.1) {
+                        const push = ((110 - dist) / 110) * 18;
+                        sx += (mdx / dist) * push;
+                        sy += (mdy / dist) * push;
+                    }
+                }
 
-      let centerFracX = 0.5, sceneAlpha = 1;
-      if (currentScene <= 1) {{
-        centerFracX = isMobile ? 0.5 : lerp(0.72, 0.27, currentScene);
-        sceneAlpha = 1;
-      }} else if (currentScene <= 2) {{
-        centerFracX = isMobile ? 0.5 : lerp(0.27, 0.73, currentScene - 1);
-        sceneAlpha = 1;
-      }} else {{
-        const t = clamp01(currentScene - 2);
-        centerFracX = isMobile ? 0.5 : lerp(0.73, 0.5, t);
-        sceneAlpha = lerp(1, 0.20, t);
-      }}
+                const rad = Math.max(0.9, t.size * fov);
+                const alpha = Math.min(0.95, Math.max(0.22, (1.2 - rz * 0.45) * 0.78));
 
-      const isCharScene = currentScene < 0.75;
-      const floatY = (isCharScene && !calm) ? Math.sin(time * 0.0022) * 10 : 0;
+                ctx.fillStyle = `rgba(${p.r | 0}, ${p.g | 0}, ${p.b | 0}, ${alpha.toFixed(2)})`;
+                ctx.beginPath();
+                ctx.arc(sx, sy, rad, 0, Math.PI * 2);
+                ctx.fill();
+            }
 
-      const stageCX = width * centerFracX;
-      const stageCY = height * (isMobile ? 0.56 : 0.52) + floatY;
+            rafId = win.requestAnimationFrame(animate);
+        }
 
-      const rotY = isCharScene
-        ? (calm ? 0 : Math.sin(time * 0.00125) * 0.36) + normX * 0.34
-        : (calm ? 0 : time * 0.00040) + normX * 0.42;
-      const rotX = -normY * 0.20 + (isCharScene ? Math.sin(time * 0.0017) * 0.07 : 0.16);
+        rafId = win.requestAnimationFrame(animate);
 
-      const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
-      const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
-      const frac = currentScene - Math.floor(currentScene);
-      const transitionBurst = calm ? 0 : Math.sin(frac * Math.PI) * 0.28;
-      const fov = 560;
+        win.__obralabCleanup = () => {
+            if (rafId) win.cancelAnimationFrame(rafId);
+            win.removeEventListener("resize", onResize);
+            win.removeEventListener("mousemove", onMouseMove);
+            win.removeEventListener("mouseleave", onMouseLeave);
+            win.removeEventListener("scroll", onScroll);
+            doc.removeEventListener("click", onDocClick);
+        };
+        return true;
+    }
 
-      const waveAngle = calm ? 0 : Math.sin(time * 0.0044) * 0.28;
-      const cosW = Math.cos(waveAngle), sinW = Math.sin(waveAngle);
-      const headBob = calm ? 0 : Math.sin(time * 0.0025) * 3.4;
-      const planBob = calm ? 0 : Math.cos(time * 0.0026) * 4.2;
-
-      for (let i = 0; i < COUNT; i++) {{
-        const p = particles[i];
-        let px, py, pz, colIdx;
-        if (currentScene <= 1) {{
-          const t = currentScene, e = t * t * (3 - 2 * t);
-          px = lerp(p.t0[0], p.t1[0], e); py = lerp(p.t0[1], p.t1[1], e); pz = lerp(p.t0[2], p.t1[2], e);
-          colIdx = e < 0.5 ? p.c0 : p.c1;
-        }} else if (currentScene <= 2) {{
-          const t = currentScene - 1, e = t * t * (3 - 2 * t);
-          px = lerp(p.t1[0], p.t2[0], e); py = lerp(p.t1[1], p.t2[1], e); pz = lerp(p.t1[2], p.t2[2], e);
-          colIdx = e < 0.5 ? p.c1 : p.c2;
-        }} else {{
-          const t = clamp01(currentScene - 2), e = t * t * (3 - 2 * t);
-          px = lerp(p.t2[0], p.t3[0], e); py = lerp(p.t2[1], p.t3[1], e); pz = lerp(p.t2[2], p.t3[2], e);
-          colIdx = p.c2;
-        }}
-
-        if (currentScene < 0.65) {{
-          if (p.animGroup === 1) py += headBob;
-          else if (p.animGroup === 2) py += planBob;
-          else if (p.animGroup === 3) {{
-            const rx = px - (-42), ry = py - (-8);
-            px = -42 + (rx * cosW - ry * sinW);
-            py = -8 + (rx * sinW + ry * cosW);
-          }}
-        }}
-
-        if (transitionBurst > 0.01) {{
-          px += p.burst[0] * transitionBurst;
-          py += p.burst[1] * transitionBurst;
-          pz += p.burst[2] * transitionBurst;
-        }}
-
-        const x1 = px * cosY - pz * sinY;
-        const z1 = px * sinY + pz * cosY;
-        const y2 = py * cosX - z1 * sinX;
-        const z2 = py * sinX + z1 * cosX;
-
-        const depth = fov + z2 * unit;
-        if (depth < 40) continue;
-        const scale = fov / depth;
-        let sx = stageCX + x1 * unit * scale;
-        let sy = stageCY + y2 * unit * scale;
-
-        if (!calm) {{
-          const dx = sx - mouseX, dy = sy - mouseY, d2 = dx * dx + dy * dy;
-          if (d2 < 8464 && d2 > 1) {{
-            const d = Math.sqrt(d2), f = (1 - d / 92) * 20;
-            sx += (dx / d) * f; sy += (dy / d) * f;
-          }}
-        }}
-
-        const twinkle = calm ? 0.95 : 0.84 + 0.16 * Math.sin(time * 0.0028 + p.phase);
-        const featBoost = isCharScene ? p.boost : 1.0;
-        const alpha = clamp01(scale * 0.98 * twinkle * sceneAlpha * Math.min(1.25, featBoost));
-        if (alpha < 0.04) continue;
-
-        const drawR = Math.max(1.45, p.size * featBoost * scale * Math.max(0.90, unit * 0.80));
-        ctx.globalAlpha = alpha;
-        ctx.drawImage(sprites[colIdx], sx - drawR, sy - drawR, drawR * 2, drawR * 2);
-      }}
-
-      ctx.globalAlpha = 1;
-      parentWin.requestAnimationFrame(render);
-    }}
-
-    parentWin.requestAnimationFrame(render);
-  }} catch (err) {{
-    console.warn("ObraLab 3D init skipped:", err);
-  }}
-}})();
+    if (!initEngine()) {
+        let tries = 0;
+        bootInterval = setInterval(() => {
+            tries += 1;
+            if (initEngine() || tries > 30) {
+                clearInterval(bootInterval);
+            }
+        }, 120);
+    }
+})();
 </script>
-"""
-
-
-def inject_obralab_theme() -> None:
-    """Inyecta el CSS oficial, la accesibilidad senior y el motor de partículas 3D."""
-    st.markdown(f"<style>{OBRALAB_CSS}</style>", unsafe_allow_html=True)
-    components.html(OBRALAB_3D_JS, height=0, width=0)
+""",
+        height=0,
+        width=0,
+    )
 
 
 def render_top_navbar() -> None:
-    """Renderiza una barra superior ligera con los controles A+ y Calma."""
+    """Renderiza la barra superior limpia con controles de accesibilidad para adulto mayor."""
     st.markdown(
         """
-        <div class="ol-navbar">
-          <div class="ol-brand-name">Obra<span>Lab</span></div>
-          <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
-            <button type="button" class="ol-tool-btn" data-ol-action="font" title="Aumentar tamaño de lectura">A+ Letra</button>
-            <button type="button" class="ol-tool-btn" data-ol-action="calm" title="Reducir animaciones">Calma</button>
-          </div>
+<nav class="ol-navbar">
+    <a class="ol-brand" href="#obralab-top">
+        <div class="ol-brand-badge">OL</div>
+        <div>
+            <div class="ol-brand-name">ObraLab</div>
+            <div class="ol-brand-sub">CONTROL VDC · ESCUDO IA</div>
         </div>
-        """,
+    </a>
+    <div class="ol-nav-links">
+        <a class="ol-nav-pill" href="#panel-decisiones">Centro de Decisiones</a>
+        <a class="ol-nav-pill" href="#seccion-bim">Arquitectura BIM</a>
+        <a class="ol-nav-pill" href="#seccion-escudo">Escudo DLP y RAG</a>
+    </div>
+    <div class="ol-nav-actions">
+        <button type="button" class="ol-util-btn" data-ol-action="toggle-font" title="Aumentar tamaño de letra">A+ Letra</button>
+        <button type="button" class="ol-util-btn" data-ol-action="toggle-calm" title="Reducir movimiento en pantalla">Calma</button>
+        <a class="ol-bot-pill" href="https://t.me/ObraLab_bot" target="_blank" rel="noopener">
+            <span class="ol-dot-live"></span>@ObraLab_bot
+        </a>
+    </div>
+</nav>
+""",
         unsafe_allow_html=True,
     )
 
 
 def render_hero_and_story() -> None:
-    """Renderiza la portada split limpia y los dos capítulos laterales sin cajas pesadas."""
+    """Renderiza la portada asimétrica y las secciones laterales para el recorrido 3D."""
     st.markdown(
         """
-        <section class="obralab-hero-section">
-          <div class="ol-hero-left">
-            <h1 class="obralab-scroll-title" aria-label="ObraLab">
-              <span class="ol-ch ol-obra">O</span><span class="ol-ch ol-obra">b</span><span class="ol-ch ol-obra">r</span><span class="ol-ch ol-obra">a</span><span class="ol-ch ol-lab">L</span><span class="ol-ch ol-lab">a</span><span class="ol-ch ol-lab">b</span>
-            </h1>
-            <p class="ol-hero-subtitle">
-              Anticipa bloqueos en obra con <strong>normativa RNE</strong> y <strong>escudo DLP</strong>.
-            </p>
-            <div class="ol-hero-actions">
-              <a class="ol-cta ol-cta-primary" href="#centro-de-decisiones-de-campo">Ir al panel ↓</a>
-              <a class="ol-cta ol-cta-secondary" href="#ol-escena-bim">Ver recorrido 3D →</a>
-            </div>
-          </div>
-        </section>
+<div id="obralab-top"></div>
+<section class="ol-hero">
+    <div class="ol-hero-copy">
+        <h1 class="ol-hero-title">ObraLab</h1>
+        <p class="ol-hero-sub">Anticipa bloqueos en obra con <strong>normativa RNE</strong> y <strong>escudo DLP</strong>.</p>
+        <div class="ol-cta-row">
+            <a class="ol-btn-primary" href="#panel-decisiones">Ir al panel <span class="ol-btn-arrow">↓</span></a>
+            <a class="ol-btn-secondary" href="#seccion-bim">Ver recorrido 3D <span class="ol-btn-arrow">→</span></a>
+        </div>
+        <div class="ol-hero-specs">
+            <span><strong>DLP</strong> OWASP LLM01</span>
+            <span><strong>Cálculo</strong> Determinista PPC</span>
+            <span><strong>Acta</strong> SHA-256 + QR</span>
+        </div>
+    </div>
+    <div></div>
+</section>
 
-        <section id="ol-escena-bim" class="ol-story-chapter is-right">
-          <div class="ol-story-card">
-            <div class="ol-story-kicker">01 · DETECCIÓN TEMPRANA EN CAMPO</div>
-            <h2 class="ol-story-title">Tu obra ordenada <span class="ol-hl-soft">antes de que un bloqueo</span> detenga el vaciado</h2>
-            <p class="ol-story-text">Al costado izquierdo, el ingeniero 3D se despliega en una torre estructural BIM con grúa torre. ObraLab convierte mensajes sueltos y PDFs en restricciones priorizadas con cálculo determinista.</p>
-            <div class="ol-pillar-grid">
-              <div class="ol-pillar-row"><span class="ol-pillar-tag">01</span><span><strong>Lectura cómoda:</strong> contraste equilibrado y botón A+ pensado para residentes y directores senior.</span></div>
-              <div class="ol-pillar-row"><span class="ol-pillar-tag">02</span><span><strong>Exactitud matemática:</strong> Python calcula holguras, Lead Times y proxy PPC sin alucinaciones.</span></div>
+<section id="seccion-bim" class="ol-story-section ol-story-right">
+    <div class="ol-story-content">
+        <div class="ol-kicker">01 · DETECCIÓN TEMPRANA EN CAMPO</div>
+        <h2 class="ol-story-title">Tu obra ordenada <span class="accent-blue">antes de que un bloqueo</span> detenga el vaciado</h2>
+        <p class="ol-story-desc">Al costado izquierdo, el ingeniero 3D se despliega en una estructura BIM con grúa torre. ObraLab convierte mensajes sueltos y PDFs en restricciones priorizadas con holgura real.</p>
+        <div class="ol-feature-list">
+            <div class="ol-feature-item">
+                <div class="ol-feature-num">01</div>
+                <div class="ol-feature-text"><strong>Lectura cómoda:</strong> contraste equilibrado y botón <strong>A+ Letra</strong> pensado para residentes y directores senior.</div>
             </div>
-          </div>
-        </section>
+            <div class="ol-feature-item">
+                <div class="ol-feature-num">02</div>
+                <div class="ol-feature-text"><strong>Exactitud matemática:</strong> Python calcula holguras, Lead Times y proxy PPC sin alucinaciones de IA.</div>
+            </div>
+        </div>
+    </div>
+</section>
 
-        <section id="ol-escena-escudo" class="ol-story-chapter is-left">
-          <div class="ol-story-card is-amber">
-            <div class="ol-story-kicker">02 · ESCUDO CIBER DLP + NORMATIVA RAG</div>
-            <h2 class="ol-story-title">Privacidad blindada y <span class="ol-hl-soft">trazabilidad criptográfica</span> en cada acta</h2>
-            <p class="ol-story-text">Al costado derecho gira la esfera normativa 3D. Antes de consultar a la IA, el escudo DLP redacta teléfonos, correos y nombres sensibles, y cada decisión queda sellada con SHA-256 + QR.</p>
-            <div class="ol-pillar-grid">
-              <div class="ol-pillar-row"><span class="ol-pillar-tag">DLP</span><span><strong>Cero fugas PII:</strong> sanitización local automática antes de invocar al modelo.</span></div>
-              <div class="ol-pillar-row"><span class="ol-pillar-tag">SHA</span><span><strong>Acta verificable:</strong> firma criptográfica SHA-256 + código QR listo para auditoría.</span></div>
+<section id="seccion-escudo" class="ol-story-section ol-story-left">
+    <div class="ol-story-content">
+        <div class="ol-kicker">02 · ESCUDO CIBER DLP · NORMATIVA RAG</div>
+        <h2 class="ol-story-title">Privacidad blindada y <span class="accent-amber">trazabilidad criptográfica</span> en cada acta</h2>
+        <p class="ol-story-desc">Al costado derecho gira la esfera normativa 3D. Antes de consultar a la IA, el escudo DLP redacta teléfonos, correos y nombres sensibles, y cada decisión queda sellada con SHA-256 + QR.</p>
+        <div class="ol-feature-list">
+            <div class="ol-feature-item">
+                <div class="ol-feature-num">DLP</div>
+                <div class="ol-feature-text"><strong>Cero fugas PII:</strong> sanitización local automática antes de invocar al modelo.</div>
             </div>
-          </div>
-        </section>
-        """,
+            <div class="ol-feature-item">
+                <div class="ol-feature-num">SHA</div>
+                <div class="ol-feature-text"><strong>Acta verificable:</strong> firma criptográfica SHA-256 + código QR listo para auditoría.</div>
+            </div>
+        </div>
+    </div>
+</section>
+<div id="panel-decisiones"></div>
+""",
         unsafe_allow_html=True,
     )
 
 
-def render_ai_thinking_pipeline(
-    placeholder=None,
-    label: str = "Ejecutando Escudo DLP → RAG RNE → Cálculo Determinista...",
-) -> None:
-    """Muestra el diagrama de nodos ramificado 1:1 mientras la IA procesa."""
-    target = placeholder if placeholder is not None else st
-    target.markdown(_build_pipeline_markup(label), unsafe_allow_html=True)
+def render_ai_thinking_pipeline(container=None) -> None:
+    """Muestra el diagrama de nodos ramificados con pulsos animados mientras la IA procesa."""
+    target = container if container is not None else st
+    target.markdown(
+        """
+<div class="ol-pipe-card">
+    <div class="ol-pipe-head">
+        <span>● Ejecutando flujo DLP → RAG → Validación Determinista...</span>
+        <span>Aislamiento OWASP LLM01 activo</span>
+    </div>
+    <div class="ol-pipe-grid">
+        <div class="ol-node amber">
+            <div class="ol-node-title">Reporte Campo</div>
+            <div class="ol-node-sub">WhatsApp / PDF</div>
+        </div>
+        <svg class="ol-wire-svg" viewBox="0 0 64 150" preserveAspectRatio="none">
+            <path class="ol-wire-base" d="M 0 75 L 64 75" />
+            <path class="ol-wire-flow amber" d="M 0 75 L 64 75" />
+        </svg>
+        <div class="ol-node">
+            <div class="ol-node-title">Escudo DLP</div>
+            <div class="ol-node-sub">Redacción PII</div>
+        </div>
+        <svg class="ol-wire-svg" viewBox="0 0 64 150" preserveAspectRatio="none">
+            <path class="ol-wire-base" d="M 0 75 C 32 75, 32 25, 64 25" />
+            <path class="ol-wire-base" d="M 0 75 L 64 75" />
+            <path class="ol-wire-base" d="M 0 75 C 32 75, 32 125, 64 125" />
+            <path class="ol-wire-flow" d="M 0 75 C 32 75, 32 25, 64 25" />
+            <path class="ol-wire-flow" d="M 0 75 L 64 75" />
+            <path class="ol-wire-flow amber" d="M 0 75 C 32 75, 32 125, 64 125" />
+        </svg>
+        <div class="ol-node-stack">
+            <div class="ol-node">
+                <div class="ol-node-title">Extractor VDC</div>
+                <div class="ol-node-sub">Actividades + Fechas</div>
+            </div>
+            <div class="ol-node">
+                <div class="ol-node-title">Normativa RAG</div>
+                <div class="ol-node-sub">RNE · ISO 19650</div>
+            </div>
+            <div class="ol-node amber">
+                <div class="ol-node-title">Barrera OWASP</div>
+                <div class="ol-node-sub">Anti Prompt Injection</div>
+            </div>
+        </div>
+        <svg class="ol-wire-svg" viewBox="0 0 64 150" preserveAspectRatio="none">
+            <path class="ol-wire-base" d="M 0 25 C 32 25, 32 75, 64 75" />
+            <path class="ol-wire-base" d="M 0 75 L 64 75" />
+            <path class="ol-wire-base" d="M 0 125 C 32 125, 32 75, 64 75" />
+            <path class="ol-wire-flow green" d="M 0 25 C 32 25, 32 75, 64 75" />
+            <path class="ol-wire-flow green" d="M 0 75 L 64 75" />
+            <path class="ol-wire-flow green" d="M 0 125 C 32 125, 32 75, 64 75" />
+        </svg>
+        <div class="ol-node green">
+            <div class="ol-node-title">Acta SHA-256</div>
+            <div class="ol-node-sub">Python + QR</div>
+        </div>
+    </div>
+</div>
+""",
+        unsafe_allow_html=True,
+    )
