@@ -244,6 +244,8 @@ with st.expander("Pruébalo en 30 segundos (3 pasos simples — Eje 5)", expande
 """
     )
 
+st.markdown('<div id="centro-de-decisiones-de-campo"></div>', unsafe_allow_html=True)
+
 tab1, tab2, tab3 = st.tabs([
     "1. Centro de Decisiones",
     "2. Escudo Ciber y QR",
