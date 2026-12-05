@@ -393,6 +393,26 @@ with tab1:
                 tg_prefill_url,
                 use_container_width=True,
             )
+            chat_id_input = st.text_input(
+                "Telegram Chat ID o @canal (opcional para envío directo por bot):",
+                placeholder="-100123456789 o @mi_canal_obra",
+            )
+            a1, a2, a3, a4 = st.columns(4)
+            if a1.button("Despachar alerta Telegram", use_container_width=True):
+                res_tg = dispatch_telegram_alert(chat_id_input, alerta_texto, telegram_token)
+                st.session_state["ultimo_despacho"] = res_tg
+
+            wa_url = f"https://wa.me/?text={urllib.parse.quote(alerta_texto)}"
+            a2.link_button("Enviar por WhatsApp", wa_url, use_container_width=True)
+
+            md_out = build_ice_markdown(eval_ice, rfi_edits, approved_set, date.today())
+            a3.download_button(
+                "Exportar Acta (.md)",
+                data=md_out,
+                file_name=f"Acta_ICE_{date.today().strftime('%Y%m%d')}.md",
+                mime="text/markdown",
+                use_container_width=True,
+            )
             if a4.button("Sellar Acta SHA-256 + QR", use_container_width=True):
                 dossier = {
                     "ppc_proyectado_pct": kpis["ppc_proyectado"],
