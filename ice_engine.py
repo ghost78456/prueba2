@@ -267,3 +267,35 @@ def build_ice_markdown(
         md += f"- **Detalle:** {item['descripcion']}\n"
         md += f"- **RFI / Acción:** {rfi}\n\n"
     return md
+def calcular_impacto_decision(
+    eval_result: Dict[str, Any],
+    approved_ids: Set[str],
+) -> Dict[str, Any]:
+    """Calcula determinísticamente (0 % IA) el PPC recuperable y capital protegido al aprobar RFIs."""
+    kpis = eval_result["kpis"]
+    items = eval_result["items_priorizados"]
+
+    capital_protegido = sum(
+        int(it["costo_riesgo_soles"]) for it in items if it["id"] in approved_ids
+    )
+    criticas_gestionadas = sum(
+        1 for it in items if it["semaforo"] == "CRITICO" and it["id"] in approved_ids
+    )
+    criticas_restantes = {
+        it["actividad"].strip().lower()
+        for it in items
+        if it["semaforo"] == "CRITICO" and it["id"] not in approved_ids
+    }
+
+    base = max(int(kpis["actividades_base"]), 1)
+    viables_post = max(base - len(criticas_restantes), 0)
+    ppc_recuperable = round((viables_post / base) * 100.0, 1)
+    delta_ppc = round(ppc_recuperable - float(kpis["ppc_proyectado"]), 1)
+
+    return {
+        "aprobadas_total": sum(1 for it in items if it["id"] in approved_ids),
+        "criticas_gestionadas": criticas_gestionadas,
+        "capital_protegido_soles": capital_protegido,
+        "ppc_recuperable": ppc_recuperable,
+        "delta_ppc": delta_ppc,
+    }

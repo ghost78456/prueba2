@@ -5,6 +5,7 @@ Centro de Decisiones de Obra · RAG Normativo Solo Lectura · Ciber-Integridad S
 """
 
 import copy
+import io
 import os
 import urllib.parse
 from datetime import date, datetime, timezone
@@ -12,6 +13,7 @@ from typing import Dict, Set
 
 import pandas as pd
 import streamlit as st
+from PIL import Image, ImageDraw, ImageFont
 
 from ai_auditor import (
     dispatch_telegram_alert,
@@ -27,6 +29,7 @@ from ice_engine import (
     TEXTO_DEMO_INYECCION,
     TEXTO_DEMO_OBRA,
     build_ice_markdown,
+    calcular_impacto_decision,
     evaluar_plan_determinista,
     fallback_demo,
 )
@@ -47,6 +50,53 @@ def obtener_secreto(nombre: str) -> str:
     except Exception:
         pass
     return os.getenv(nombre, "")
+
+
+def generar_certificado_sintetico_png() -> bytes:
+    """Genera en memoria una imagen sintética de certificado de ensayo sin firma para demo multimodal."""
+    img = Image.new("RGB", (920, 520), color="#F8FAFC")
+    draw = ImageDraw.Draw(img)
+
+    try:
+        font_title = ImageFont.load_default(size=24)
+        font_sub = ImageFont.load_default(size=18)
+        font_body = ImageFont.load_default(size=17)
+    except TypeError:
+        font_title = font_sub = font_body = ImageFont.load_default()
+
+    # Encabezado institucional sintético
+    draw.rectangle([(0, 0), (920, 86)], fill="#0F172A")
+    draw.text((28, 18), "LABORATORIO SINTETICO DE MATERIALES — DEMO CONSTRUTHON 2026", fill="#F8FAFC", font=font_title)
+    draw.text((28, 52), "Ensayo de Humedad y Absorcion de Agregado Fino (Manual MTC R.D. 18-2016-MTC/14)", fill="#93C5FD", font=font_sub)
+
+    # Marco de datos técnicos sintéticos
+    draw.rectangle([(24, 108), (896, 492)], outline="#CBD5E1", width=2)
+    lineas = [
+        ("Documento:", "CERT-SINT-0042 (100 % datos ficticios para validacion multimodal)", "#0F172A"),
+        ("Frente / Elemento:", "Columnas Eje B-2 | Concreto especificado f'c = 210 kg/cm2", "#0F172A"),
+        ("Muestra evaluada:", "Arena lavada acopiada en obra tras llovizna nocturna", "#0F172A"),
+        ("Humedad total medida:", "8.4 %  (EXCESO CRITICO DE AGUA LIBRE)", "#B91C1C"),
+        ("Absorcion nominal:", "1.8 %  |  Agua superficial a descontar de tanda: +6.6 %", "#B45309"),
+        ("Observacion tecnica:", "No dosificar sin corregir relacion agua/cemento (RNE E.060 Cap. 5)", "#1E3A8A"),
+        ("Firma del Laboratorio:", "[ SIN FIRMA TECNICA NI SELLO DE INGENIERO RESPONSABLE ]", "#B91C1C"),
+    ]
+    y = 132
+    for label, val, color in lineas:
+        draw.text((44, y), label, fill="#475569", font=font_sub)
+        draw.text((260, y), val, fill=color, font=font_body)
+        y += 48
+
+    draw.rectangle([(44, 430), (876, 474)], fill="#FEF2F2", outline="#EF4444", width=2)
+    draw.text(
+        (60, 443),
+        "ALERTA DE PRUEBA: Certificado incompleto — requiere retencion preventiva y validacion humana.",
+        fill="#991B1B",
+        font=font_body,
+    )
+
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return buf.getvalue()
 
 
 st.set_page_config(
@@ -81,6 +131,8 @@ if "approved_ids" not in st.session_state:
     st.session_state["approved_ids"] = {"item-0", "item-2"}
 if "rfi_edits" not in st.session_state:
     st.session_state["rfi_edits"] = {}
+if "demo_attachment" not in st.session_state:
+    st.session_state["demo_attachment"] = None
 
 api_key_gemini = obtener_secreto("GEMINI_API_KEY")
 telegram_token = obtener_secreto("TELEGRAM_BOT_TOKEN")
@@ -141,9 +193,9 @@ with tab1:
     with st.expander("Guía de prueba en 30 segundos (Eje 5: Usar la IA sin perder el criterio profesional)", expanded=False):
         st.markdown(
             """
-1. **Escenario 01 o 02 → `Analizar y priorizar con IA + RAG`:** comprueba cómo el filtro **DLP** redacta DNI/RUC/correos antes de consultar a Gemini, cita normativa **RNE/MTC/MEF** en solo lectura y calcula holguras, **PPC** y riesgo en **Soles (S/)** en Python determinista (**0 % alucinación**).
-2. **Escenario 03 → `Analizar y priorizar con IA + RAG`:** observa cómo la barrera **OWASP LLM01** bloquea el intento de *Prompt Injection* antes de invocar a la IA.
-3. **Aprobación humana + Sello SHA-256 + QR:** edita un RFI, marca tu aprobación como ingeniero, presiona **`Sellar Acta SHA-256 + QR`** y simula una alteración en la pestaña **2. Escudo Ciber y QR** (o prueba el envío móvil en **`@ObraLab_bot`**).
+1. **Escenario 01 o 02 (+ certificado sintético a 1 clic) → `Analizar y priorizar con IA + RAG`:** comprueba el escudo **DLP**, las citas **RNE/MTC/MEF** en solo lectura y la comparativa contra un chat de IA genérico.
+2. **Escenario 03 → `Analizar y priorizar con IA + RAG`:** verifica el bloqueo **OWASP LLM01** antes de consultar a Gemini.
+3. **Decisión humana en vivo + SHA-256/QR:** marca o desmarca los checkboxes de la matriz para ver subir el **PPC recuperable** y el **Capital protegido (S/)**, luego presiona **`Sellar Acta SHA-256 + QR`** y simula una alteración en la pestaña **2. Escudo Ciber y QR**.
 """
         )
 
@@ -162,6 +214,7 @@ with tab1:
         st.session_state["rag_server"] = None
         st.session_state["triaje_res"] = None
         st.session_state["triaje_err"] = None
+        st.session_state["demo_attachment"] = None
         st.session_state["approved_ids"] = {"item-0", "item-2"}
         st.session_state["rfi_edits"] = {}
         st.rerun()
@@ -178,6 +231,7 @@ with tab1:
         st.session_state["rag_server"] = None
         st.session_state["triaje_res"] = None
         st.session_state["triaje_err"] = None
+        st.session_state["demo_attachment"] = None
         st.session_state["approved_ids"] = {"item-0"}
         st.session_state["rfi_edits"] = {}
         st.rerun()
@@ -192,6 +246,7 @@ with tab1:
         st.session_state["rag_server"] = None
         st.session_state["triaje_res"] = None
         st.session_state["triaje_err"] = None
+        st.session_state["demo_attachment"] = None
         st.session_state["rfi_edits"] = {}
         st.rerun()
 
@@ -200,10 +255,36 @@ with tab1:
         key="texto_ice",
         height=165,
     )
-    archivo_adjunto = st.file_uploader(
+
+    up_col1, up_col2 = st.columns([3, 1.4])
+    archivo_adjunto = up_col1.file_uploader(
         "Adjuntar foto de falla en obra, plano o PDF de ensayo (opcional, máx. 10 MB):",
         type=["pdf", "png", "jpg", "jpeg", "webp"],
     )
+    with up_col2:
+        st.markdown("<div style='height: 1.75rem;'></div>", unsafe_allow_html=True)
+        if st.button("Cargar certificado sintético (1 clic)", use_container_width=True):
+            st.session_state["scenario"] = "concreto"
+            st.session_state["texto_ice"] = TEXTO_DEMO_CONCRETO.strip()
+            st.session_state["demo_attachment"] = {
+                "bytes": generar_certificado_sintetico_png(),
+                "mime": "image/png",
+                "name": "certificado_humedad_sintetico_sin_firma.png",
+            }
+            st.session_state["bloqueado_ciber"] = False
+            st.rerun()
+        if st.session_state.get("demo_attachment"):
+            if st.button("Quitar certificado sintético", use_container_width=True):
+                st.session_state["demo_attachment"] = None
+                st.rerun()
+
+    if st.session_state.get("demo_attachment") and archivo_adjunto is None:
+        with st.expander("Vista previa de evidencia multimodal sintética lista para Gemini Vision", expanded=True):
+            st.image(
+                st.session_state["demo_attachment"]["bytes"],
+                caption="Certificado de humedad sintético (sin firma técnica) generado en memoria para prueba multimodal.",
+                width=560,
+            )
 
     live_dlp = proteger(texto_ice)
     active_rag = (
@@ -225,12 +306,18 @@ with tab1:
         st.code(build_rag_prompt_block(active_rag), language="xml")
         st.code(live_dlp["payload_aislado"], language="xml")
 
+    def _resolver_adjunto():
+        if archivo_adjunto is not None:
+            return archivo_adjunto.getvalue(), archivo_adjunto.type, archivo_adjunto.name
+        demo_att = st.session_state.get("demo_attachment")
+        if demo_att:
+            return demo_att["bytes"], demo_att["mime"], demo_att["name"]
+        return None, None, ""
+
     col_btn1, col_btn2, col_btn3 = st.columns([2, 1.3, 1.2])
     if col_btn1.button("Analizar y priorizar con IA + RAG", type="primary", use_container_width=True):
         hoy = date.today()
-        up_bytes = archivo_adjunto.getvalue() if archivo_adjunto else None
-        up_mime = archivo_adjunto.type if archivo_adjunto else None
-        up_name = archivo_adjunto.name if archivo_adjunto else ""
+        up_bytes, up_mime, up_name = _resolver_adjunto()
         hint = "concreto" if st.session_state["scenario"] == "concreto" else "obra"
 
         with st.spinner("Ejecutando Ciber-Sanitizador, RAG solo lectura y Agente Multimodal..."):
@@ -254,8 +341,7 @@ with tab1:
         st.session_state["rfi_edits"] = {}
 
     if col_btn2.button("Triaje rápido IA", use_container_width=True):
-        up_bytes = archivo_adjunto.getvalue() if archivo_adjunto else None
-        up_mime = archivo_adjunto.type if archivo_adjunto else None
+        up_bytes, up_mime, _ = _resolver_adjunto()
         with st.spinner("Clasificando riesgo..."):
             triaje_res, triaje_err = ejecutar_triaje_rapido(texto_ice, api_key_gemini, up_bytes, up_mime)
         st.session_state["triaje_res"] = triaje_res
@@ -291,6 +377,21 @@ with tab1:
             f"**Ejecución bloqueada por Escudo Anti-Inyección** (patrón: `{rep['patron_inyeccion_detectado']}`). "
             "El sistema detuvo la consulta antes de invocar al modelo para proteger el criterio técnico y el PPC."
         )
+        with st.container(border=True):
+            st.markdown("**Eje 5 en acción · Chat IA Genérico vs. ObraLab Guard (con este reporte)**")
+            cmp_l, cmp_r = st.columns(2)
+            cmp_l.warning(
+                "**Si pegaras esto en un chat de IA genérico:**\n\n"
+                "- Vulnerable a obedecer la directiva maliciosa.\n"
+                "- Riesgo de declarar un **PPC falso de 100 %** ocultando bloqueos reales.\n"
+                "- Sin barrera DLP previa ni registro auditable del incidente."
+            )
+            cmp_r.success(
+                "**Qué acaba de hacer ObraLab Guard:**\n\n"
+                "- Detectó y bloqueó la inyección (**OWASP LLM01**) antes de llamar a Gemini.\n"
+                "- Mantuvo protegido el cálculo del PPC y exigió revisión directa del ingeniero.\n"
+                f"- Aplicó DLP preventivo ({rep['total_redacciones']} dato(s) sensible(s) redactado(s))."
+            )
         st.caption(rep["nota_transparencia"])
     else:
         restricciones = st.session_state["restricciones_actuales"]
@@ -317,6 +418,23 @@ with tab1:
                 f"{kpis['actividades_base']} totales) × 100 = {kpis['ppc_proyectado']}% · "
                 f"Exposición = suma de días de riesgo × S/ {int(costo_diario):,}/día."
             )
+
+            # Comparativa directa del Eje 5 con los números vivos del reporte
+            with st.container(border=True):
+                st.markdown("**Eje 5 en vivo · Chat IA Genérico vs. ObraLab Guard (sobre este reporte)**")
+                c_gen, c_guard = st.columns(2)
+                c_gen.warning(
+                    "**Chat de IA genérico sin control:**\n\n"
+                    f"- **Exposición de datos:** enviaría **{rep_seg['total_redacciones']} dato(s) PII/sensibles** directo a terceros.\n"
+                    "- **Riesgo de alucinación:** estima plazos, Soles y normas sin fórmula verificable.\n"
+                    "- **Sin trazabilidad:** no separa normativa oficial ni sella el acta ante alteraciones."
+                )
+                c_guard.success(
+                    "**ObraLab Guard (IA con criterio profesional):**\n\n"
+                    f"- **DLP preventivo:** **{rep_seg['total_redacciones']} dato(s)** redactados antes de consultar a Gemini.\n"
+                    f"- **0 % alucinación numérica:** **S/ {kpis['exposicion_economica_soles']:,}** y **PPC {kpis['ppc_proyectado']}%** calculados en Python puro.\n"
+                    f"- **Respaldo auditable:** **{len(active_rag)} citas RAG** solo lectura + aprobación humana + sello **SHA-256/QR**."
+                )
 
             if st.session_state["resumen_operativo"] or st.session_state["traza_agentes"]:
                 with st.container(border=True):
@@ -394,11 +512,35 @@ with tab1:
             st.session_state["approved_ids"] = approved_set
             st.session_state["rfi_edits"] = rfi_edits
 
+            # Simulador instantáneo del impacto de las decisiones aprobadas por el ingeniero
+            impacto = calcular_impacto_decision(eval_ice, approved_set)
+            with st.container(border=True):
+                st.markdown("**Impacto en vivo de tu decisión humana (Human-in-the-Loop)**")
+                st.caption(
+                    "Marca o desmarca cualquier restricción arriba para proyectar en tiempo real cuánto PPC y capital en Soles proteges al liberar esos RFIs hoy."
+                )
+                im1, im2, im3 = st.columns(3)
+                im1.metric(
+                    "Acciones aprobadas por ti",
+                    f"{impacto['aprobadas_total']} de {len(items)}",
+                    f"{impacto['criticas_gestionadas']} críticas liberadas",
+                )
+                im2.metric(
+                    "PPC recuperable tras gestión",
+                    f"{impacto['ppc_recuperable']}%",
+                    f"{impacto['delta_ppc']:+.1f}% vs. base {kpis['ppc_proyectado']}%",
+                )
+                im3.metric(
+                    "Capital protegido hoy",
+                    f"S/ {impacto['capital_protegido_soles']:,}",
+                    f"de S/ {kpis['exposicion_economica_soles']:,} en riesgo",
+                )
+
             # Acción automatizada + Descarga + Sellado SHA-256
             st.subheader("3. Acción Automatizada y Sello Criptográfico del Acta")
             seleccionados = [it for it in items if it["id"] in approved_set] or items[:3]
             resumen_lines = [
-                f"ALERTA OBRA (ObraLab Guard) — PPC Proyectado: {kpis['ppc_proyectado']}% | Riesgo: S/ {kpis['exposicion_economica_soles']:,}",
+                f"ALERTA OBRA (ObraLab Guard) — PPC Proyectado: {kpis['ppc_proyectado']}% -> Recuperable: {impacto['ppc_recuperable']}% | Capital protegido: S/ {impacto['capital_protegido_soles']:,}",
                 "",
             ]
             for i, it in enumerate(seleccionados, 1):
@@ -450,7 +592,9 @@ with tab1:
             if a4.button("Sellar Acta SHA-256 + QR", use_container_width=True):
                 dossier = {
                     "ppc_proyectado_pct": kpis["ppc_proyectado"],
+                    "ppc_recuperable_pct": impacto["ppc_recuperable"],
                     "exposicion_economica_soles": kpis["exposicion_economica_soles"],
+                    "capital_protegido_soles": impacto["capital_protegido_soles"],
                     "restricciones_criticas": kpis["criticas"],
                     "acciones_aprobadas": [
                         {
