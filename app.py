@@ -42,7 +42,12 @@ from rag_engine import (
     find_fragment_by_id,
     retrieve_normative_fragments,
 )
-from ui_theme import inject_theme, render_landing_hero
+from ui_theme import (
+    inject_obralab_theme,
+    render_ai_thinking_pipeline,
+    render_hero_and_story,
+    render_top_navbar,
+)
 
 MAX_ANALISIS_POR_SESION = 6
 
@@ -117,6 +122,7 @@ def generar_certificado_sintetico_png() -> bytes:
     img.save(buf, format="PNG")
     return buf.getvalue()
 
+
 def cargar_certificado_sintetico_callback() -> None:
     st.session_state["scenario"] = "concreto"
     st.session_state["texto_ice"] = TEXTO_DEMO_CONCRETO.strip()
@@ -154,7 +160,9 @@ st.set_page_config(
     layout="wide",
 )
 
-inject_theme()
+inject_obralab_theme()
+render_top_navbar()
+render_hero_and_story()
 
 defaults: Dict[str, Any] = {
     "scenario": "obra",
@@ -235,8 +243,6 @@ with st.expander("Pruébalo en 30 segundos (3 pasos simples — Eje 5)", expande
 3. **Prueba seguridad e integridad:** ejecuta el **Escenario 03** para ver la 1.ª barrera **OWASP LLM01**, o sella el acta con **SHA-256 + QR**, descarga el **JSON** y verifica su integridad en la pestaña **2. Escudo Ciber y QR**.
 """
     )
-
-render_landing_hero()
 
 tab1, tab2, tab3 = st.tabs([
     "1. Centro de Decisiones",
@@ -408,49 +414,54 @@ with tab1:
             hoy = date.today()
             up_bytes, up_mime, up_name = _resolver_adjunto()
             hint = "concreto" if st.session_state["scenario"] == "concreto" else "obra"
+            pipe_slot = st.empty()
+            render_ai_thinking_pipeline(pipe_slot)
 
-            with st.status("Ejecutando flujo (DLP texto → RAG → extracción → revisión humana)...", expanded=not es_modo_simple) as status_box:
-                res = extraer_restricciones_ia(
-                    texto_ice,
-                    api_key_gemini,
-                    hoy,
-                    scenario_hint=hint,
-                    uploaded_bytes=up_bytes,
-                    uploaded_mime=up_mime,
-                    uploaded_name=up_name,
-                    on_step=status_box.write,
-                )
-                estado_run = res.get("ai_status", "LOCAL_SAMPLE")
-                if estado_run == "LIVE":
-                    status_box.update(
-                        label=f"🟢 IA en vivo con {res['model_used']} ({res['latency_sec']}s)",
-                        state="complete",
-                        expanded=False,
+            try:
+                with st.status("Ejecutando flujo (DLP texto → RAG → extracción → revisión humana)...", expanded=not es_modo_simple) as status_box:
+                    res = extraer_restricciones_ia(
+                        texto_ice,
+                        api_key_gemini,
+                        hoy,
+                        scenario_hint=hint,
+                        uploaded_bytes=up_bytes,
+                        uploaded_mime=up_mime,
+                        uploaded_name=up_name,
+                        on_step=status_box.write,
                     )
-                elif estado_run == "LIVE_ROTATED":
-                    status_box.update(
-                        label=f"🟡 Alta demanda inicial — en vivo con {res['model_used']} ({res['latency_sec']}s)",
-                        state="complete",
-                        expanded=False,
-                    )
-                elif estado_run == "BLOCKED_SECURITY":
-                    status_box.update(
-                        label="⛔ Detenido por 1.ª barrera anti-inyección antes de llamar a la IA",
-                        state="error",
-                        expanded=True,
-                    )
-                elif estado_run == "HIGH_DEMAND":
-                    status_box.update(
-                        label="🟠 Alta demanda en servidores Gemini — usando ejemplo local",
-                        state="error",
-                        expanded=True,
-                    )
-                else:
-                    status_box.update(
-                        label="⚪ Ejecución local sin IA (ejemplo)",
-                        state="complete",
-                        expanded=False,
-                    )
+                    estado_run = res.get("ai_status", "LOCAL_SAMPLE")
+                    if estado_run == "LIVE":
+                        status_box.update(
+                            label=f"🟢 IA en vivo con {res['model_used']} ({res['latency_sec']}s)",
+                            state="complete",
+                            expanded=False,
+                        )
+                    elif estado_run == "LIVE_ROTATED":
+                        status_box.update(
+                            label=f"🟡 Alta demanda inicial — en vivo con {res['model_used']} ({res['latency_sec']}s)",
+                            state="complete",
+                            expanded=False,
+                        )
+                    elif estado_run == "BLOCKED_SECURITY":
+                        status_box.update(
+                            label="⛔ Detenido por 1.ª barrera anti-inyección antes de llamar a la IA",
+                            state="error",
+                            expanded=True,
+                        )
+                    elif estado_run == "HIGH_DEMAND":
+                        status_box.update(
+                            label="🟠 Alta demanda en servidores Gemini — usando ejemplo local",
+                            state="error",
+                            expanded=True,
+                        )
+                    else:
+                        status_box.update(
+                            label="⚪ Ejecución local sin IA (ejemplo)",
+                            state="complete",
+                            expanded=False,
+                        )
+            finally:
+                pipe_slot.empty()
 
             if not res.get("es_fallback") and not res.get("bloqueado"):
                 st.session_state["analisis_sesion_count"] += 1
@@ -915,7 +926,6 @@ with tab2:
             f"Origen registrado en el acta: fuente_datos = `{sealed['dossier'].get('fuente_datos')}` · "
             f"modelo = `{sealed['dossier'].get('modelo')}`"
         )
-        # Descarga exactamente el JSON congelado al momento de sellar (evita desincronización de issued_at)
         vc2.download_button(
             "Descargar acta sellada (.json)",
             data=sealed["json_str"],
